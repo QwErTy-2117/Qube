@@ -93,6 +93,13 @@ while troubleshooting.
 Only one agent can drive the browser at a time. Wait for the current run to
 finish; file and shell tools keep working in the meantime.
 
+### The browser panel is slow or blurry
+
+The live view is capped at about 30fps and 1280×800 to keep input responsive.
+When the view cannot keep up it drops stale frames instead of buffering, so
+the picture may be a fraction of a second behind on a very busy page. The
+panel is a mirror of the same browser the agent drives, not a second browser.
+
 ### A login or 2FA stops the task
 
 That's intended — Qube requests a takeover. Click into the Browser panel,

@@ -14,6 +14,7 @@
 
 import WebSocket from "ws";
 import { getBrowserBaseUrl } from "./managed-chrome";
+import { createFramePacer } from "./frame-pacer";
 
 export type FrameMeta = { deviceWidth: number; deviceHeight: number };
 export type FrameListener = (frame: { jpg: string; url: string; meta: FrameMeta | null }) => void;
@@ -131,7 +132,24 @@ function broadcast(jpg: string, url: string, meta: FrameMeta | null) {
   }
 }
 
+/**
+ * Coalesce screencast frames to ~30fps and always keep the newest. Without
+ * this, every compositor frame (60fps+) goes through base64/SSE and the panel
+ * drifts behind the browser.
+ */
+const framePacer = createFramePacer<{ jpg: string; url: string; meta: FrameMeta | null }>(
+  (frame) => {
+    framesDelivered++;
+    lastFrameAt = Date.now();
+    lastPipeError = null;
+    deadSnapshots = 0;
+    broadcast(frame.jpg, frame.url, frame.meta);
+  },
+  33,
+);
+
 function teardown() {
+  framePacer.stop();
   try {
     ws?.removeAllListeners();
     ws?.close();
@@ -160,11 +178,7 @@ function captureOnce(): void {
         settled = true;
         try { ws?.off("message", onMsg); } catch {}
         if (typeof msg.result?.data === "string") {
-          framesDelivered++;
-          lastFrameAt = Date.now();
-          lastPipeError = null;
-          deadSnapshots = 0;
-          broadcast(msg.result.data, currentUrl, currentMeta);
+          framePacer.offer({ jpg: msg.result.data, url: currentUrl, meta: currentMeta });
         }
       }
     } catch {}
@@ -175,7 +189,7 @@ function captureOnce(): void {
       JSON.stringify({
         id,
         method: "Page.captureScreenshot",
-        params: { format: "jpeg", quality: 55, maxWidth: 1280, fromSurface: true },
+        params: { format: "jpeg", quality: 60, maxWidth: 1280, maxHeight: 800, fromSurface: true },
       })
     );
     setTimeout(() => {
@@ -333,7 +347,6 @@ export function panelClick(x: number, y: number, button: "left" | "middle" | "ri
   sendInput({ method: "Input.dispatchMouseEvent", params: { type: "mouseMoved", x: r.x, y: r.y } });
   sendInput({ method: "Input.dispatchMouseEvent", params: { ...r, type: "mousePressed" } });
   sendInput({ method: "Input.dispatchMouseEvent", params: { ...r, type: "mouseReleased" } });
-  setTimeout(poke, 350);
 }
 
 export function panelWheel(x: number, y: number, deltaX: number, deltaY: number): void {
@@ -341,7 +354,6 @@ export function panelWheel(x: number, y: number, deltaX: number, deltaY: number)
     method: "Input.dispatchMouseEvent",
     params: { type: "mouseWheel", x: Math.round(x), y: Math.round(y), deltaX: Math.round(deltaX), deltaY: Math.round(deltaY) },
   });
-  setTimeout(poke, 350);
 }
 
 const SPECIAL_KEYS: Record<string, { key: string; code: string; windowsVirtualKeyCode: number }> = {
@@ -387,7 +399,6 @@ export function panelKey(key: string, modifiers?: string[]): void {
     const base = { key, code, windowsVirtualKeyCode: upper.charCodeAt(0), modifiers: mask };
     sendInput({ method: "Input.dispatchKeyEvent", params: { ...base, type: "keyDown" } });
     sendInput({ method: "Input.dispatchKeyEvent", params: { ...base, type: "keyUp" } });
-    setTimeout(poke, 250);
     return;
   }
   const spec = SPECIAL_KEYS[key];
@@ -395,7 +406,6 @@ export function panelKey(key: string, modifiers?: string[]): void {
   const base = { ...spec, modifiers: mask || undefined, text: key === "Enter" ? "\r" : undefined };
   sendInput({ method: "Input.dispatchKeyEvent", params: { ...base, type: "keyDown" } });
   sendInput({ method: "Input.dispatchKeyEvent", params: { ...base, type: "keyUp" } });
-  setTimeout(poke, 250);
 }
 
 /** Paste a whole string at once (faster + less lag than per-key typing). */
@@ -427,11 +437,15 @@ async function ensurePipe(): Promise<void> {
           try {
             const msg = JSON.parse(raw.toString());
             if (msg.method === "Page.screencastFrame" && msg.params) {
-              // sessionId is a TOP-LEVEL CDP field — wrong shape stalls frames.
-              if (typeof msg.sessionId === "string" && msg.sessionId) {
+              // Page.screencastFrame's sessionId lives INSIDE params (CDP
+              // protocol), and the ack must echo it in params. The old
+              // top-level shape never acked, so Chrome sent one frame and
+              // waited — the panel looked frozen between 2.5s snapshots.
+              const frameSessionId = (msg.params as { sessionId?: number }).sessionId;
+              if (typeof frameSessionId === "number") {
                 try {
                   socket.send(
-                    JSON.stringify({ id: ++msgId, method: "Page.screencastFrameAck", params: {}, sessionId: msg.sessionId })
+                    JSON.stringify({ id: ++msgId, method: "Page.screencastFrameAck", params: { sessionId: frameSessionId } })
                   );
                 } catch {}
               }
@@ -440,10 +454,7 @@ async function ensurePipe(): Promise<void> {
                 currentMeta = { deviceWidth: meta.deviceWidth, deviceHeight: meta.deviceHeight ?? 0 };
               }
               if (typeof msg.params.data === "string") {
-                framesDelivered++;
-                lastFrameAt = Date.now();
-                lastPipeError = null;
-                broadcast(msg.params.data, currentUrl, currentMeta);
+                framePacer.offer({ jpg: msg.params.data, url: currentUrl, meta: currentMeta });
               }
             }
           } catch {}
@@ -458,15 +469,16 @@ async function ensurePipe(): Promise<void> {
         socket.on("error", () => {
           try { socket.close(); } catch {}
         });
-        // Live video, not snapshots. Throttled for panel smoothness:
-        // every 6th frame + 1280px cap keeps SSE around ~10fps while typing
-        // without saturating the CDP pipe (the previous rate visibly lagged).
+        // Live video, not snapshots. Capture every compositor frame and let
+        // the 33ms pacer above coalesce to ~30fps; the previous
+        // everyNthFrame:6 throttle capped the panel at ~5–10fps and felt
+        // laggy. Same quality/box as OpenBot's in-app browser view.
         try {
           socket.send(
             JSON.stringify({
               id: ++msgId,
               method: "Page.startScreencast",
-              params: { format: "jpeg", quality: 45, maxWidth: 1280, everyNthFrame: 6 },
+              params: { format: "jpeg", quality: 60, maxWidth: 1280, maxHeight: 800, everyNthFrame: 1 },
             })
           );
         } catch {}

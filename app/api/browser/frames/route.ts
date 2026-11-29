@@ -41,6 +41,10 @@ export async function GET(req: Request) {
       const enc = new TextEncoder();
       const send = (event: string, data: unknown) => {
         try {
+          // If the consumer is behind, drop the stale video frame instead of
+          // queueing a backlog that makes the panel drift further behind.
+          // Control events (ready/url/error) always go through.
+          if (event === "frame" && controller.desiredSize !== null && controller.desiredSize <= 0) return;
           controller.enqueue(enc.encode(`event: ${event}\n` + `data: ${JSON.stringify(data)}\n\n`));
         } catch {}
       };

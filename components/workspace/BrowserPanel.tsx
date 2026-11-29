@@ -5,11 +5,63 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { XIcon, GlobeIcon, AlertTriangleIcon, RotateCwIcon, ArrowUpIcon, ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { useWorkspaceStore } from "@/lib/workspace/store";
 import { mapToPage, type PageViewport } from "@/lib/browser/view-coords";
+import { createFrameQueue } from "@/lib/browser/frame-queue";
 
 type Health = {
   browser?: { running: boolean; listening: boolean; pid: number; port: number };
   frames?: { watchers: number; framesDelivered: number; lastFrameAt: number | null; lastError: string | null };
 } | null;
+
+/** base64 JPEG (CDP screencast) → bytes for createImageBitmap. */
+function base64ToBytes(b64: string): Uint8Array<ArrayBuffer> | null {
+  try {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Decode one screencast JPEG and paint it on the canvas. Off-main-thread
+ * decode via createImageBitmap (OpenBot's approach); an <img> decode is the
+ * fallback for engines without it. The canvas keeps the bitmap's own pixel
+ * size and is CSS-fitted with object-fit: contain, so the contain-fit
+ * mapping in view-coords stays exact.
+ */
+async function drawFrameToCanvas(canvas: HTMLCanvasElement | null, jpg: string): Promise<void> {
+  if (!canvas) return;
+  const bytes = base64ToBytes(jpg);
+  if (!bytes) return;
+  const blob = new Blob([bytes], { type: "image/jpeg" });
+  let bitmap: ImageBitmap | HTMLImageElement;
+  if (typeof createImageBitmap === "function") {
+    bitmap = await createImageBitmap(blob);
+  } else {
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      bitmap = img;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  try {
+    const width = bitmap instanceof HTMLImageElement ? bitmap.naturalWidth : bitmap.width;
+    const height = bitmap instanceof HTMLImageElement ? bitmap.naturalHeight : bitmap.height;
+    if (width > 0 && height > 0 && (canvas.width !== width || canvas.height !== height)) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+  } finally {
+    if (typeof ImageBitmap !== "undefined" && bitmap instanceof ImageBitmap) bitmap.close();
+  }
+}
 
 /**
  * Browser side panel: the SAME live browser the agent drives, rendered as
@@ -50,7 +102,10 @@ export function BrowserPanel() {
   // Latest viewport metrics from the screencast (page CSS pixels) — clicks
   // and wheel map through these, never through the JPEG's own pixel size.
   const metaRef = useRef<PageViewport | null>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // One decode in flight, newest waiting frame kept: a slow webview must not
+  // drift behind the browser by drawing a backlog.
+  const frameQueueRef = useRef<ReturnType<typeof createFrameQueue<string>> | null>(null);
   const lastMoveRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const urlInputRef = useRef<HTMLInputElement>(null);
@@ -100,6 +155,15 @@ export function BrowserPanel() {
     document.removeEventListener("mouseup", endDrag);
   }, [onDrag, endDrag]);
 
+  useEffect(() => {
+    const queue = createFrameQueue<string>((jpg) => drawFrameToCanvas(canvasRef.current, jpg));
+    frameQueueRef.current = queue;
+    return () => {
+      queue.stop();
+      frameQueueRef.current = null;
+    };
+  }, []);
+
   // Freshness watchdog: if nothing (frame or URL tick) arrives for a
   // while, force a stream reconnect — a wedged pipe otherwise freezes the
   // panel on a stale screenshot with no indication. At most once per 15s.
@@ -137,11 +201,11 @@ export function BrowserPanel() {
       };
       es.addEventListener("frame", (ev) => {
         try {
-          // The frame image IS the view: paint it straight onto the <img>
-          // without a state round-trip (10fps base64 through React state
-          // would churn). URL ticks keep the bar following the agent.
-          // Frame URLs can lag behind navigation — never let them overwrite
-          // what the user is typing, and only re-render on actual change.
+          // Paint straight onto the canvas through a latest-frame queue: no
+          // React state per frame, and no backlog when decode is slower than
+          // the stream. URL ticks keep the bar following the agent. Frame
+          // URLs can lag behind navigation — never let them overwrite what
+          // the user is typing, and only re-render on actual change.
           const data = JSON.parse((ev as MessageEvent).data) as {
             jpg?: string;
             url?: string;
@@ -153,9 +217,9 @@ export function BrowserPanel() {
               deviceHeight: data.meta.deviceHeight ?? 0,
             };
           }
-          if (typeof data.jpg === "string" && data.jpg.length > 0 && imgRef.current) {
-            const src = `data:image/jpeg;base64,${data.jpg}`;
-            if (imgRef.current.src !== src) imgRef.current.src = src;
+          if (typeof data.jpg === "string" && data.jpg.length > 0) {
+            frameQueueRef.current?.offer(data.jpg);
+            markLive();
           }
           if (typeof data.url === "string" && data.url) {
             setLiveUrlIfChanged(data.url);
@@ -330,9 +394,9 @@ export function BrowserPanel() {
   };
 
   const pagePoint = (clientX: number, clientY: number) => {
-    const img = imgRef.current;
-    if (!img) return null;
-    const r = img.getBoundingClientRect();
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const r = canvas.getBoundingClientRect();
     return mapToPage(clientX, clientY, { left: r.left, top: r.top, width: r.width, height: r.height }, metaRef.current);
   };
 
@@ -382,9 +446,9 @@ export function BrowserPanel() {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const p = (() => {
-        const img = imgRef.current;
-        if (!img) return null;
-        const r = img.getBoundingClientRect();
+        const canvas = canvasRef.current;
+        if (!canvas) return null;
+        const r = canvas.getBoundingClientRect();
         return mapToPage(e.clientX, e.clientY, { left: r.left, top: r.top, width: r.width, height: r.height }, metaRef.current);
       })();
       noteActivity();
@@ -470,22 +534,22 @@ export function BrowserPanel() {
                   {restarting ? "Restarting…" : "Retry"}
                 </button>
               </div>
-            ) : !hasFrame ? (
-              <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-                <GlobeIcon className="size-8 text-muted-foreground/40" />
-                <p className="text-sm font-medium text-foreground/80">Waiting for the browser…</p>
-                <p className="max-w-[260px] text-xs text-muted-foreground">Ask the agent to browse and the live window appears here — you can also type a URL above and click around.</p>
-              </div>
             ) : (
               <div className="absolute inset-0 bg-white">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  ref={imgRef}
-                  alt={liveUrl || "Live browser"}
+                <canvas
+                  ref={canvasRef}
+                  role="img"
+                  aria-label={liveUrl || "Live browser"}
                   title={liveUrl || "Live browser"}
                   className="absolute inset-0 h-full w-full bg-white object-contain"
-                  draggable={false}
                 />
+                {!hasFrame && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-6 text-center">
+                    <GlobeIcon className="size-8 text-muted-foreground/40" />
+                    <p className="text-sm font-medium text-foreground/80">Waiting for the browser…</p>
+                    <p className="max-w-[260px] text-xs text-muted-foreground">Ask the agent to browse and the live window appears here — you can also type a URL above and click around.</p>
+                  </div>
+                )}
                 {navigating && (
                   <div className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] font-medium text-white">
                     Navigating…

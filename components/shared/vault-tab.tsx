@@ -91,6 +91,7 @@ type LoginDraft = {
   website: string;
   username: string;
   password: string;
+  twoStepKey: string;
   notes: string;
 };
 type ApiKeyDraft = { kind: "apiKey"; name: string; key: string; notes: string };
@@ -99,7 +100,9 @@ type ContactDraft = {
   label: string;
   fullName: string;
   address: string;
+  address2: string;
   city: string;
+  region: string;
   postalCode: string;
   country: string;
   phone: string;
@@ -126,6 +129,7 @@ function draftOf(kind: VaultItemKind, item: VaultItemSummary | null): Draft {
       website: login?.website ?? "",
       username: login?.username ?? "",
       password: "",
+      twoStepKey: "",
       notes: login?.notes ?? "",
     };
   }
@@ -139,7 +143,9 @@ function draftOf(kind: VaultItemKind, item: VaultItemSummary | null): Draft {
     label: contact?.label ?? "",
     fullName: contact?.fullName ?? "",
     address: contact?.address ?? "",
+    address2: contact?.address2 ?? "",
     city: contact?.city ?? "",
+    region: contact?.region ?? "",
     postalCode: contact?.postalCode ?? "",
     country: contact?.country ?? "",
     phone: contact?.phone ?? "",
@@ -198,6 +204,7 @@ function saveInputOf(draft: Draft, item: VaultItemSummary | null): VaultSaveInpu
       username: draft.username.trim(),
       notes: draft.notes,
       password: draft.password === "" ? null : draft.password,
+      ...(draft.twoStepKey.trim() === "" ? {} : { twoStepKey: draft.twoStepKey.trim() }),
     };
   }
   if (draft.kind === "apiKey") {
@@ -215,9 +222,9 @@ function saveInputOf(draft: Draft, item: VaultItemSummary | null): VaultSaveInpu
     label: draft.label.trim(),
     fullName: draft.fullName.trim(),
     address: draft.address.trim(),
-    address2: "",
+    address2: draft.address2.trim(),
     city: draft.city.trim(),
-    region: "",
+    region: draft.region.trim(),
     postalCode: draft.postalCode.trim(),
     country: draft.country.trim().toUpperCase(),
     phone: draft.phone.trim(),
@@ -739,6 +746,17 @@ export function VaultTab() {
                       placeholder="Password"
                     />
                   </Field>
+                  <Field label="Two-step key">
+                    <SecretInput
+                      value={draft.twoStepKey}
+                      onChange={(twoStepKey) => set<LoginDraft>({ twoStepKey })}
+                      saved={editingItem?.kind === "login" && editingItem.hasTwoStep}
+                      onReveal={() =>
+                        editingItem ? revealSecret(editingItem.id, "twoStepKey") : Promise.resolve("")
+                      }
+                      placeholder="Optional setup key"
+                    />
+                  </Field>
                   <Field label="Notes">
                     <Textarea
                       value={draft.notes}
@@ -805,10 +823,25 @@ export function VaultTab() {
                       className="h-9 rounded-xl"
                     />
                   </Field>
+                  <Field label="Address 2" className="col-span-2">
+                    <Input
+                      value={draft.address2}
+                      onChange={(event) => set<ContactDraft>({ address2: event.target.value })}
+                      placeholder="Apartment, floor, etc."
+                      className="h-9 rounded-xl"
+                    />
+                  </Field>
                   <Field label="City">
                     <Input
                       value={draft.city}
                       onChange={(event) => set<ContactDraft>({ city: event.target.value })}
+                      className="h-9 rounded-xl"
+                    />
+                  </Field>
+                  <Field label="Region">
+                    <Input
+                      value={draft.region}
+                      onChange={(event) => set<ContactDraft>({ region: event.target.value })}
                       className="h-9 rounded-xl"
                     />
                   </Field>

@@ -26,6 +26,7 @@ import {
   MonitorIcon,
   Settings2Icon,
   ListChecks,
+  VaultIcon,
   SearchIcon,
   EyeIcon,
   RefreshCwIcon,
@@ -47,6 +48,7 @@ import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
 import { motion, AnimatePresence } from "motion/react";
 import { SchedulingTab, type SchedulingFocus } from "./scheduling-tab";
+import { VaultTab } from "./vault-tab";
 import { ConfirmGroup } from "./confirm-group";
 import { ConnectorsTab } from "./connectors-tab";
 import { SkillsTab } from "./skills-tab";
@@ -1946,7 +1948,7 @@ export function SettingsDialog({ children }: { children: ReactNode }) {
       try {
         const detail = (e as CustomEvent).detail;
         const tab = detail?.tab;
-        if (tab === "preferences" || tab === "connectors" || tab === "scheduling" || tab === "advanced") {
+        if (tab === "preferences" || tab === "connectors" || tab === "scheduling" || tab === "vault" || tab === "advanced") {
           setTabValue(tab);
         }
         const connectorId = detail?.connectorId;
@@ -2123,6 +2125,10 @@ export function SettingsDialog({ children }: { children: ReactNode }) {
         <TabsTrigger value="scheduling">
           <ListChecks className="size-4" />
           Tasks
+        </TabsTrigger>
+        <TabsTrigger value="vault">
+          <VaultIcon className="size-4" />
+          Vault
         </TabsTrigger>
         <TabsTrigger value="advanced">
           <Settings2Icon className="size-4" />
@@ -2586,6 +2592,11 @@ export function SettingsDialog({ children }: { children: ReactNode }) {
               onFocusHandled={() => setSchedulingFocus(null)}
             />
             </TabsContent>
+
+          {/* Vault Tab */}
+          <TabsContent value="vault" className="flex-1 flex flex-col overflow-hidden p-6 mt-0 data-[state=inactive]:hidden">
+            <VaultTab />
+          </TabsContent>
         </Tabs>
 
       <Dialog open={!!clearConfirm} onOpenChange={(v) => { if (!v) setClearConfirm(null); }}>

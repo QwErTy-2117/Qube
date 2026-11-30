@@ -37,9 +37,11 @@ You can also click, scroll and type directly in the panel; input is forwarded
 to the same browser Qube is driving.
 
 The panel mirrors the page at up to about 30 frames per second. Frames are
-paced and stale ones are dropped when the view cannot keep up, so a busy page
-stays current instead of drifting behind. The screencast uses the same
-1280×800 JPEG settings as OpenBot's in-app browser.
+paced on the server and decoded on a canvas with one decode in flight and only
+the newest waiting frame kept, so a busy page stays current instead of
+drifting behind — a slow view drops stale frames instead of drawing a backlog.
+The screencast uses the same 1280×800 JPEG settings as OpenBot's in-app
+browser.
 
 ## How Qube works a page
 

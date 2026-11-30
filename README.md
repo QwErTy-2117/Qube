@@ -54,6 +54,9 @@ ever pay your AI provider.
 - **Let it remember and repeat.** It remembers your preferences and projects
   across chats, learns reusable playbooks, and can run scheduled tasks and a
   periodic check-in while the app is open.
+- **Keep your secrets on your machine.** A Vault tab in Settings stores
+  payment cards, logins, API keys and contacts — encrypted at rest with a
+  per-install key, never synced or sent to any server.
 - **Control your whole computer when you ask.** An optional driver lets it
   click and type in other desktop applications, with every mutating action
   reviewed and confirmed with you when in doubt.
@@ -95,7 +98,7 @@ browse the same pages directly in [`docs/`](docs/README.md) on GitHub.
 **Guides**
 
 - [Files and the workspace](docs/files-workspace.md) · [Web research](docs/web-research.md) · [Browser automation](docs/browser.md) · [Computer use](docs/computer-use.md)
-- [Connected apps](docs/connectors.md) · [Memory and skills](docs/memory-and-skills.md) · [Automations](docs/automations.md)
+- [Connected apps](docs/connectors.md) · [Memory and skills](docs/memory-and-skills.md) · [Automations](docs/automations.md) · [Vault](docs/vault.md)
 - [Permissions and privacy](docs/permissions-privacy.md) · [Desktop app details](docs/desktop.md) · [Troubleshooting](docs/troubleshooting.md)
 
 **Power users and contributors**

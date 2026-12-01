@@ -6,8 +6,6 @@
  * `revealVaultSecret` when an editor needs the stored value.
  */
 
-import { CARD_ARTWORK_MAX_BYTES } from "./card-artwork";
-
 export type VaultItemKind = "login" | "card" | "contact" | "apiKey";
 
 export type VaultCardBrand = "visa" | "mastercard" | "amex" | "discover";
@@ -45,7 +43,6 @@ export interface VaultCardSummary extends VaultItemBase {
   expYear: number;
   billingContactId: string | null;
   fillSites: string[];
-  hasArtwork: boolean;
 }
 
 export interface VaultContactFields {
@@ -110,8 +107,6 @@ export type VaultSaveInput =
       /** null keeps the saved code when editing. */
       securityCode: string | null;
       fillSites?: string[];
-      /** Base64 JPEG. Omit to keep the saved artwork; null removes it. */
-      artwork?: string | null;
     }
   | ({ kind: "contact"; id: string | null } & VaultContactFields)
   | {
@@ -230,25 +225,6 @@ function booleanOrNull(value: unknown): string | null {
   return value.trim() === "" ? null : value.trim();
 }
 
-function cardArtwork(value: unknown): string | null {
-  if (value === null) return null;
-  // Check the decoded size before writing anything to the encrypted vault.
-  if (typeof value !== "string" || value.length > 4 * Math.ceil(CARD_ARTWORK_MAX_BYTES / 3)) {
-    throw new VaultValidationError("Card artwork must be a JPEG under 256 KB.");
-  }
-  const bytes = Buffer.from(value, "base64");
-  if (
-    bytes.length < 5 ||
-    bytes.length > CARD_ARTWORK_MAX_BYTES ||
-    bytes.toString("base64") !== value ||
-    bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff ||
-    bytes.at(-2) !== 0xff || bytes.at(-1) !== 0xd9
-  ) {
-    throw new VaultValidationError("Card artwork must be a JPEG under 256 KB.");
-  }
-  return value;
-}
-
 /** Validate and normalize an incoming save payload at the API boundary. */
 export function parseVaultSaveInput(value: unknown): VaultSaveInput {
   if (!value || typeof value !== "object") throw new VaultValidationError("item must be an object.");
@@ -298,7 +274,6 @@ export function parseVaultSaveInput(value: unknown): VaultSaveInput {
         number: digits,
         securityCode: code,
         fillSites: [...new Set(fillSites)],
-        ...(input.artwork === undefined ? {} : { artwork: cardArtwork(input.artwork) }),
       };
     }
     case "contact": {

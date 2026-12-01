@@ -4,8 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { GET as getArtwork } from "@/app/api/vault/card-artwork/route";
-import { CARD_ARTWORK_MAX_BYTES, vaultCardArtworkUrl } from "@/lib/vault/card-artwork";
+import { vaultCardArtwork } from "@/lib/vault/card-artwork";
 import {
   deleteVaultItem,
   listVault,
@@ -63,7 +62,6 @@ describe("vault store", () => {
     if (saved.kind !== "card") throw new Error("wrong kind");
     assert.equal(saved.brand, "visa");
     assert.equal(saved.last4, "1111");
-    assert.equal(saved.hasArtwork, false);
     assert.equal("number" in saved, false);
 
     const state = await listVault();
@@ -107,55 +105,29 @@ describe("vault store", () => {
     assert.equal(await revealVaultSecret(saved.id, "securityCode"), "123");
   });
 
-  it("keeps artwork encrypted, serves it separately, and lets edits replace or remove it", async () => {
+  it("gives different card IDs different designs and keeps them stable through edits", async () => {
     useFreshVault();
-    // Minimal JPEG-framed bytes to exercise storage and transport.
-    const first = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]);
-    const replacement = Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xd9]);
-    const artwork = first.toString("base64");
-    const saved = await saveVaultItem(parseVaultSaveInput(card({ artwork })));
-    if (saved.kind !== "card") throw new Error("wrong kind");
+    const first = await saveVaultItem(card());
+    const firstDesign = vaultCardArtwork(first.id);
+    const update = { id: first.id, number: null, securityCode: null, label: "Travel" };
+    const changed = await saveVaultItem(card(update));
+    const reloaded = (await listVault()).items.find((item) => item.id === first.id);
+    assert.ok(reloaded);
+    assert.deepEqual(vaultCardArtwork(changed.id), firstDesign);
+    assert.deepEqual(vaultCardArtwork(reloaded.id), firstDesign);
 
-    const getSavedArtwork = () => getArtwork(new Request(
-      `http://localhost${vaultCardArtworkUrl(saved.id, saved.updatedAt)}`,
-    ));
-    assert.equal(saved.hasArtwork, true);
-    const state = await listVault();
-    assert.deepEqual(state.items, [saved]);
-    assert.equal("artwork" in saved, false);
-    assert.ok(!readFileSync(vaultFilePath(), "utf8").includes(artwork));
-
-    const update = { id: saved.id, number: null, securityCode: null, label: "Travel" };
-    await saveVaultItem(parseVaultSaveInput(card(update)));
-    const response = getSavedArtwork();
-    assert.equal(response.headers.get("content-type"), "image/jpeg");
-    assert.equal(response.headers.get("cache-control"), "no-store");
-    assert.deepEqual(Buffer.from(await response.arrayBuffer()), first);
-
-    await saveVaultItem(parseVaultSaveInput(card({ ...update, artwork: replacement.toString("base64") })));
-    assert.deepEqual(Buffer.from(await getSavedArtwork().arrayBuffer()), replacement);
-
-    const removed = await saveVaultItem(parseVaultSaveInput(card({ ...update, artwork: null })));
-    if (removed.kind !== "card") throw new Error("wrong kind");
-    assert.equal(removed.hasArtwork, false);
-    assert.equal(getSavedArtwork().status, 404);
-
-    await saveVaultItem(parseVaultSaveInput(card({ ...update, artwork })));
-    await deleteVaultItem(saved.id);
-    assert.equal(getSavedArtwork().status, 404);
+    assert.notDeepEqual(
+      vaultCardArtwork("vault_1796105573844_5ac6652c"),
+      vaultCardArtwork("vault_1796105573844_5ac6652d"),
+    );
   });
 
-  it("rejects remote URLs, SVG and oversized card artwork", () => {
-    const oversized = Buffer.alloc(CARD_ARTWORK_MAX_BYTES + 1);
-    oversized.set([0xff, 0xd8, 0xff]);
-    oversized.set([0xff, 0xd9], oversized.length - 2);
-    for (const artwork of [
-      "https://example.com/card.jpg",
-      Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>").toString("base64"),
-      oversized.toString("base64"),
-    ]) {
-      assert.throws(() => parseVaultSaveInput(card({ artwork })), /artwork must be a JPEG/u);
-    }
+  it("ignores artwork supplied by an older client", () => {
+    const input = card();
+    assert.deepEqual(
+      parseVaultSaveInput({ ...input, artwork: "https://example.com/card.jpg" }),
+      parseVaultSaveInput(input),
+    );
   });
 
   it("creates, edits, reveals, and deletes a login", async () => {

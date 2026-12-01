@@ -13,10 +13,9 @@ Open **Settings** (the gear in the app) and choose the **Vault** tab, next to
 
 ## What you can store
 
-- **Cards** — payment cards shown as credit-card-shaped tiles with the label
-  and last four digits. Cards without artwork show a basic tile with the
-  detected brand (Visa, Mastercard, Amex, Discover), cardholder name and
-  expiry; with custom artwork the tile shows the image with label and last4.
+- **Cards** — tiles show the label, detected brand (Visa, Mastercard, Amex,
+  Discover), last four digits, cardholder name and expiry. Each tile has a
+  design generated locally that stays the same when you edit the card.
 - **Logins** — a website or service with username, password, notes and an
   optional two-step (authenticator) key.
 - **API keys** — a named key plus notes.
@@ -42,17 +41,6 @@ the editor to show one value on demand, and hide it again when you're done.
 
 In card and secret editors, **Delete** is on the left. Press it once to arm
 it and a second time to confirm. There is no undo.
-
-### Card artwork
-
-To show the original card design, open **Add card** or edit an existing card
-and choose a PNG, JPG or WebP under **Card artwork** (up to 10 MB; Qube
-resizes it to at most 960px on the long edge, re-encodes it as a small JPEG
-without the original file's metadata, and stores it in the encrypted vault).
-Use an issuer-provided image or cover the card details before taking a photo
-— the tile overlays only the label and last four digits on the image. Qube
-doesn't look up designs from card numbers or use Apple Wallet. To return to
-the basic tile, choose **Remove artwork**, then **Save**.
 
 ## Where it is stored, and how it is protected
 

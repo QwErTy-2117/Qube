@@ -75,7 +75,6 @@ interface StoredCard {
   fillSites: string[];
   number: string | null;
   securityCode: string | null;
-  artwork?: string | null;
 }
 
 interface StoredContact extends VaultContactFields {
@@ -272,7 +271,6 @@ function summary(item: StoredVaultItem): VaultItemSummary {
         expYear: item.expYear,
         billingContactId: item.billingContactId,
         fillSites: [...item.fillSites],
-        hasArtwork: Boolean(item.artwork),
       } satisfies VaultCardSummary;
     case "contact":
       return {
@@ -417,7 +415,6 @@ export async function saveVaultItem(input: VaultSaveInput): Promise<VaultItemSum
             fillSites: input.fillSites ?? [],
             number: digits,
             securityCode: input.securityCode,
-            artwork: input.artwork ?? null,
           };
           payload.items.push(item);
           persist(payload);
@@ -436,7 +433,6 @@ export async function saveVaultItem(input: VaultSaveInput): Promise<VaultItemSum
           item.last4 = vaultCardDigits(digits).slice(-4);
         }
         if (input.securityCode !== null) item.securityCode = input.securityCode;
-        if (input.artwork !== undefined) item.artwork = input.artwork;
         item.updatedAt = now;
         persist(payload);
         return summary(item);
@@ -517,12 +513,6 @@ export async function deleteVaultItem(id: string): Promise<void> {
     payload.items.splice(index, 1);
     persist(payload);
   });
-}
-
-/** Read artwork separately so the vault list contains only a presence marker. */
-export function getVaultCardArtwork(id: string): Buffer | null {
-  const card = loadPayload().items.find((item) => item.id === id);
-  return card?.kind === "card" && card.artwork ? Buffer.from(card.artwork, "base64") : null;
 }
 
 /** Return one saved secret for an editor or a copy action. */

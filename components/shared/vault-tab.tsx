@@ -35,10 +35,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmGroup } from "@/components/shared/confirm-group";
-import { VaultCardArtworkPicker } from "@/components/shared/vault-card-artwork-picker";
 import { gentleSpring } from "@/components/ui/kanban-board";
 import { cn } from "@/lib/utils";
-import { CARD_ARTWORK_JPEG_PREFIX, vaultCardArtworkUrl } from "@/lib/vault/card-artwork";
+import { vaultCardArtwork } from "@/lib/vault/card-artwork";
 import {
   API_KEY_NAME_PATTERN,
   parseVaultExpiry,
@@ -87,7 +86,6 @@ type CardDraft = {
   number: string;
   expiry: string;
   securityCode: string;
-  artwork?: string | null;
 };
 type LoginDraft = {
   kind: "login";
@@ -197,7 +195,6 @@ function saveInputOf(draft: Draft, item: VaultItemSummary | null): VaultSaveInpu
       number: digits === "" ? null : digits,
       securityCode: code === "" ? null : code,
       fillSites: item?.kind === "card" ? item.fillSites : [],
-      ...(draft.artwork === undefined ? {} : { artwork: draft.artwork }),
     };
   }
   if (draft.kind === "login") {
@@ -252,9 +249,7 @@ function itemSubtitle(item: VaultItemSummary): string {
 }
 
 function CardTile({ card, onEdit }: { card: VaultCardSummary; onEdit: () => void }) {
-  const artworkUrl = card.hasArtwork ? vaultCardArtworkUrl(card.id, card.updatedAt) : null;
-  const [failedArtwork, setFailedArtwork] = useState<string | null>(null);
-  const showArtwork = artworkUrl !== null && failedArtwork !== artworkUrl;
+  const art = vaultCardArtwork(card.id);
 
   return (
     <button
@@ -264,42 +259,46 @@ function CardTile({ card, onEdit }: { card: VaultCardSummary; onEdit: () => void
       className={cn(
         CARD_ASPECT,
         CARD_WIDTH,
-        "relative flex shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-background p-4 text-left transition hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "relative isolate flex shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/15 bg-neutral-900 p-4 text-left text-white transition-colors hover:border-white/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
       )}
+      style={{ backgroundImage: `linear-gradient(${art.angle}deg, ${art.background} 25%, ${art.highlight})` }}
     >
-      {showArtwork ? (
-        <>
-          <img
-            src={artworkUrl}
-            alt=""
-            loading="lazy"
-            className="absolute inset-0 size-full bg-neutral-950 object-contain"
-            onError={() => setFailedArtwork(artworkUrl)}
-          />
-          <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-lg bg-black/80 px-2.5 py-1 text-[11px] font-medium text-white">
-            <span className="truncate">{card.label || "Card"}</span>
-            <span className="shrink-0 font-mono">•••• {card.last4}</span>
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 240 152"
+        className="pointer-events-none absolute inset-0 -z-10 size-full"
+        style={{ color: art.accent }}
+      >
+        <g
+          transform={`translate(${art.offset} 0) rotate(${art.rotation} 100 76)`}
+          fill="none"
+          stroke="currentColor"
+          opacity="0.14"
+        >
+          {Array.from({ length: 7 }, (_, index) => {
+            const inset = index * 9;
+            if (art.motif === 0) return <circle key={index} cx="127" cy="58" r={28 + inset} />;
+            if (art.motif === 1) return <rect key={index} x={32 + inset} y={-48 + inset} width="160" height="196" rx="28" />;
+            return <path key={index} d={`M-30 ${60 + inset} Q40 ${-70 + inset} 96 ${26 + inset} T225 ${19 + inset}`} />;
+          })}
+        </g>
+      </svg>
+      <span className="flex items-start justify-between gap-2">
+        <span className="truncate text-[13px] font-semibold">{card.label || "Card"}</span>
+        {card.brand ? (
+          <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-white/90">
+            {BRAND_LABEL[card.brand]}
           </span>
-        </>
-      ) : (
-        <>
-          <span className="flex items-start justify-between gap-2">
-            <span className="truncate text-[13px] font-semibold text-foreground">{card.label || "Card"}</span>
-            {card.brand ? (
-              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-                {BRAND_LABEL[card.brand]}
-              </span>
-            ) : (
-              <CreditCard className="size-4 shrink-0 text-muted-foreground/60" />
-            )}
-          </span>
-          <span className="font-mono text-sm tracking-[0.18em] text-muted-foreground">•••• {card.last4}</span>
-          <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground/80">
-            <span className="truncate">{card.nameOnCard || "—"}</span>
-            <span className="shrink-0">{vaultExpiryText(card.expMonth, card.expYear)}</span>
-          </span>
-        </>
-      )}
+        ) : (
+          <CreditCard className="size-4 shrink-0 text-white/90" />
+        )}
+      </span>
+      <span className="font-mono text-sm tracking-[0.18em]">•••• {card.last4}</span>
+      <span className="flex items-center justify-between gap-2 text-[11px] text-white/90">
+        <span className="truncate">{card.nameOnCard || "—"}</span>
+        <span className="shrink-0">{vaultExpiryText(card.expMonth, card.expYear)}</span>
+      </span>
     </button>
   );
 }
@@ -395,7 +394,6 @@ export function VaultTab() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
-  const [preparingArtwork, setPreparingArtwork] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -428,7 +426,6 @@ export function VaultTab() {
     setEditing({ kind, item });
     setSaved(false);
     setDeleteArmed(false);
-    setPreparingArtwork(false);
     setEditorError(null);
   };
 
@@ -459,7 +456,7 @@ export function VaultTab() {
   };
 
   const saveItem = async () => {
-    if (!editing || !draft || saving || preparingArtwork || !draftReady(draft, editing.item)) return;
+    if (!editing || !draft || saving || !draftReady(draft, editing.item)) return;
     setSaving(true);
     setEditorError(null);
     try {
@@ -486,7 +483,7 @@ export function VaultTab() {
   };
 
   const deleteEditing = async () => {
-    if (!editing?.item || saving || saved || preparingArtwork) return;
+    if (!editing?.item || saving || saved) return;
     if (!deleteArmed) {
       setDeleteArmed(true);
       return;
@@ -537,12 +534,6 @@ export function VaultTab() {
 
   const editingItem = editing?.item ?? null;
   const canSave = draft ? draftReady(draft, editingItem) : false;
-  const originalArtworkUrl = editingItem?.kind === "card" && editingItem.hasArtwork
-    ? vaultCardArtworkUrl(editingItem.id, editingItem.updatedAt)
-    : null;
-  const draftArtworkUrl = draft?.kind === "card" && draft.artwork !== undefined
-    ? draft.artwork && `${CARD_ARTWORK_JPEG_PREFIX}${draft.artwork}`
-    : originalArtworkUrl;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
@@ -700,12 +691,6 @@ export function VaultTab() {
             <div className="py-1">
               {draft.kind === "card" ? (
                 <div className="grid grid-cols-2 gap-3">
-                  <VaultCardArtworkPicker
-                    src={draftArtworkUrl}
-                    disabled={saving || saved}
-                    onChange={(artwork) => set<CardDraft>({ artwork })}
-                    onBusyChange={setPreparingArtwork}
-                  />
                   <Field label="Label" className="col-span-2">
                     <Input
                       value={draft.label}
@@ -932,7 +917,7 @@ export function VaultTab() {
                 layout
                 type="button"
                 onClick={() => void deleteEditing()}
-                disabled={saving || saved || preparingArtwork}
+                disabled={saving || saved}
                 aria-label={deleteArmed ? "Confirm delete" : "Delete"}
                 title={deleteArmed ? "Click again to delete" : "Delete"}
                 transition={gentleSpring}
@@ -963,7 +948,7 @@ export function VaultTab() {
               onConfirm={() => void saveItem()}
               saving={saving}
               saved={saved}
-              confirmDisabled={!canSave || preparingArtwork}
+              confirmDisabled={!canSave}
               confirmLabel="Save"
             />
           </DialogFooter>

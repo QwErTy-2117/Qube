@@ -109,7 +109,9 @@ Inside it you will find:
 - `.memory/` — settings (`app-settings.json`), AI providers and keys
   (`providers.json`, **stored as plain text** — protect your user account
   and backups accordingly), long-term memory (`memory.json`, plus legacy
-  `dual-memory.json` and `semantic-memory.json`), chat sessions and titles,
+  `dual-memory.json` and `semantic-memory.json`), the encrypted Vault
+  (`vault.json` with its per-install key `vault.key` — see
+  [Vault](./vault.md)), chat sessions and titles,
   scheduled tasks and run logs, MCP server configs, skills, the ChatGPT
   sign-in session (`chatgpt-sessions.json`), the local signing secret
   (`lwc-secret.txt`), the action-review log (`action-reviews.jsonl`) and
@@ -158,7 +160,8 @@ yourself if you want a complete wipe.
   directory.
 - **Settings → Advanced → Hard Reset** signs out of ChatGPT, pauses background
   work, and wipes every local state file (`.memory/`, including scheduled
-  tasks, heartbeat work, approvals, memories, and the cross-chat announcement
+  tasks, heartbeat work, approvals, memories, the Vault and its key, and the
+  cross-chat announcement
   ledger), learned skills (`.agents/`), the experimental `agent.sqlite`, the
   managed browser profiles, connector keys, provider settings, diagnostics,
   and workspace deliverables including chat attachments. It also clears
@@ -180,7 +183,9 @@ yourself if you want a complete wipe.
   to answer — under that provider's own terms. Choose a local model
   (Ollama/LM Studio) if you want fully offline reasoning.
 - **Connected services receive only the actions you request**, routed through
-  [Composio](https://composio.dev/), which holds the app connections.
+  [Composio](https://composio.dev/), which holds the app connections. Your
+  [Vault](./vault.md) items never leave the device: they are stored encrypted
+  at rest and are only read locally.
 - **Browser and computer observations** (page text, screenshots, app window
   state) are included in model context only when the task needs them.
 - **Web search terms** go to DuckDuckGo and Bing; pages Qube reads are

@@ -223,12 +223,24 @@ Qube isolates failing servers, so the rest keeps working. Check:
 
 Only stdio MCP servers are supported; HTTP/SSE servers won't connect.
 
+## Vault
+
+### The Vault says the vault is unreadable
+
+The saved data can't be decrypted with the current key: `vault.key` in the
+[application data directory](./permissions-privacy.md#where-your-data-is-stored)
+was deleted or replaced. Qube refuses to overwrite the encrypted vault, so
+nothing is lost. Restore the original `vault.key` (for example from a
+backup) to read the data again, or delete both `vault.json` and `vault.key`
+while Qube is closed to start an empty vault. See [Vault](./vault.md#if-the-key-is-lost).
+
 ## Resetting everything
 
 For a fresh start without uninstalling, use **Settings → Advanced → Hard
 Reset**. It signs out of ChatGPT, pauses and clears background work, removes
 all local state files (providers, sessions, memory, tasks, heartbeat work,
-announcements, settings, connector keys, learned skills, diagnostics, the
+announcements, settings, connector keys, the Vault and its key, learned
+skills, diagnostics, the
 durable database and browser profiles), deletes workspace deliverables
 including saved chat attachments, clears browser storage and the webview's
 native browsing data, and reloads or restarts Qube with fresh defaults. This

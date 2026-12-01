@@ -34,6 +34,7 @@ export const sections = [
       { from: 'docs/computer-use.md', to: 'computer-use' },
       { from: 'docs/connectors.md', to: 'connectors' },
       { from: 'docs/memory-and-skills.md', to: 'memory-and-skills' },
+      { from: 'docs/vault.md', to: 'vault' },
       { from: 'docs/automations.md', to: 'automations' },
       { from: 'docs/permissions-privacy.md', to: 'permissions-privacy' },
       { from: 'docs/desktop.md', to: 'desktop' },

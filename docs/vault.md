@@ -13,38 +13,46 @@ Open **Settings** (the gear in the app) and choose the **Vault** tab, next to
 
 ## What you can store
 
-- **Cards** — payment cards shown as credit-card-shaped tiles with the label,
+- **Cards** — payment cards shown as credit-card-shaped tiles with the label
   and last four digits. Cards without artwork show a basic tile with the
-  detected brand (Visa, Mastercard, Amex, Discover), cardholder name and expiry.
+  detected brand (Visa, Mastercard, Amex, Discover), cardholder name and
+  expiry; with custom artwork the tile shows the image with label and last4.
 - **Logins** — a website or service with username, password, notes and an
   optional two-step (authenticator) key.
 - **API keys** — a named key plus notes.
-- **Contacts** — name, emails, phones, address and notes.
+- **Contacts** — label, name, address (two lines), city, region, postal
+  code, country, phone and email. A card can reference a saved contact for
+  billing.
 
 Saved cards appear as tiles in the large rounded container; the dashed
 **Add card** tile is always the last one. Logins, API keys and contacts are a
 compact list below it. Hover a row for **Edit** and **Delete**, or use the
 **Add** dropdown on the right to add a login, key or contact.
 
-To show the original card design, open **Add card** or edit an existing card
-and choose a PNG, JPG or WebP under **Card artwork**. Use an issuer-provided
-image or cover the card details before taking a photo. Qube resizes the image
-locally and saves it in the encrypted vault. Qube doesn't look up designs
-from card numbers or use Apple Wallet. To return to the basic tile, choose
-**Remove artwork**, then **Save**.
-
 ## Editing and revealing secrets
 
-Editors follow a simple rule: **a secret field you leave blank keeps the
-saved value**. To replace a card number, password, key or authenticator key,
-type the new value; to change only the label or notes, leave the secret
-fields empty. Enter a single space to clear a saved secret.
+Editors follow a simple rule: **a secret field you leave empty keeps the
+saved value** (an empty card number keeps the saved number, and so on). To
+replace a card number, password, key or authenticator key, type the new
+value; to change only the label or notes, leave the secret fields empty.
+An empty two-step field keeps the saved authenticator key.
 
 Saved secrets are never shown by default. Use the eye (**reveal**) toggle in
 the editor to show one value on demand, and hide it again when you're done.
 
 In card and secret editors, **Delete** is on the left. Press it once to arm
 it and a second time to confirm. There is no undo.
+
+### Card artwork
+
+To show the original card design, open **Add card** or edit an existing card
+and choose a PNG, JPG or WebP under **Card artwork** (up to 10 MB; Qube
+resizes it to at most 960px on the long edge, re-encodes it as a small JPEG
+without the original file's metadata, and stores it in the encrypted vault).
+Use an issuer-provided image or cover the card details before taking a photo
+— the tile overlays only the label and last four digits on the image. Qube
+doesn't look up designs from card numbers or use Apple Wallet. To return to
+the basic tile, choose **Remove artwork**, then **Save**.
 
 ## Where it is stored, and how it is protected
 

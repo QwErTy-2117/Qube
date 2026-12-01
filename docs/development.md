@@ -128,6 +128,7 @@ Tauri shell (src-tauri/)            Next.js app (app/, components/, lib/)
 | `lib/computer-use/` | OS-level control pipeline (describe → permission → execute → verify → recover) |
 | `lib/connectors/` | Composio integration, connector metadata and branding, key storage |
 | `lib/memory/`, `lib/skills/`, `lib/learning/`, `lib/proactivity/` | Persistent memory, skills marketplace and learning, proactive-suggestion engine |
+| `lib/vault/` | The encrypted local secret store behind the Settings Vault tab (cards, logins, API keys, contacts) |
 | `lib/scheduler/` | 60-second tick scheduler, task store, heartbeat state, announcements |
 | `lib/middleware/`, `lib/permissions/` | Workspace resolution and the approval/permission classifier |
 | `lib/acp/` | Agent Client Protocol stdio adapter for editors |

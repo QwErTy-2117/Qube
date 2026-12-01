@@ -35,8 +35,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmGroup } from "@/components/shared/confirm-group";
+import { VaultCardArtworkPicker } from "@/components/shared/vault-card-artwork-picker";
 import { gentleSpring } from "@/components/ui/kanban-board";
 import { cn } from "@/lib/utils";
+import { CARD_ARTWORK_JPEG_PREFIX, vaultCardArtworkUrl } from "@/lib/vault/card-artwork";
 import {
   API_KEY_NAME_PATTERN,
   parseVaultExpiry,
@@ -85,6 +87,7 @@ type CardDraft = {
   number: string;
   expiry: string;
   securityCode: string;
+  artwork?: string | null;
 };
 type LoginDraft = {
   kind: "login";
@@ -194,6 +197,7 @@ function saveInputOf(draft: Draft, item: VaultItemSummary | null): VaultSaveInpu
       number: digits === "" ? null : digits,
       securityCode: code === "" ? null : code,
       fillSites: item?.kind === "card" ? item.fillSites : [],
+      ...(draft.artwork === undefined ? {} : { artwork: draft.artwork }),
     };
   }
   if (draft.kind === "login") {
@@ -245,6 +249,59 @@ function itemSubtitle(item: VaultItemSummary): string {
     return `•••• ${item.last4} · ${vaultExpiryText(item.expMonth, item.expYear)}`;
   if (item.kind === "apiKey") return item.notes || "API key";
   return [item.city, item.country].filter(Boolean).join(", ") || item.email || item.phone || "Contact";
+}
+
+function CardTile({ card, onEdit }: { card: VaultCardSummary; onEdit: () => void }) {
+  const artworkUrl = card.hasArtwork ? vaultCardArtworkUrl(card.id, card.updatedAt) : null;
+  const [failedArtwork, setFailedArtwork] = useState<string | null>(null);
+  const showArtwork = artworkUrl !== null && failedArtwork !== artworkUrl;
+
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={`Edit ${itemTitle(card)}`}
+      className={cn(
+        CARD_ASPECT,
+        CARD_WIDTH,
+        "relative flex shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-background p-4 text-left transition hover:bg-muted/20 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+      )}
+    >
+      {showArtwork ? (
+        <>
+          <img
+            src={artworkUrl}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 size-full bg-neutral-950 object-contain"
+            onError={() => setFailedArtwork(artworkUrl)}
+          />
+          <span className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2 rounded-lg bg-black/80 px-2.5 py-1 text-[11px] font-medium text-white">
+            <span className="truncate">{card.label || "Card"}</span>
+            <span className="shrink-0 font-mono">•••• {card.last4}</span>
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="flex items-start justify-between gap-2">
+            <span className="truncate text-[13px] font-semibold text-foreground">{card.label || "Card"}</span>
+            {card.brand ? (
+              <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                {BRAND_LABEL[card.brand]}
+              </span>
+            ) : (
+              <CreditCard className="size-4 shrink-0 text-muted-foreground/60" />
+            )}
+          </span>
+          <span className="font-mono text-sm tracking-[0.18em] text-muted-foreground">•••• {card.last4}</span>
+          <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground/80">
+            <span className="truncate">{card.nameOnCard || "—"}</span>
+            <span className="shrink-0">{vaultExpiryText(card.expMonth, card.expYear)}</span>
+          </span>
+        </>
+      )}
+    </button>
+  );
 }
 
 function Field({
@@ -338,6 +395,7 @@ export function VaultTab() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [deleteArmed, setDeleteArmed] = useState(false);
+  const [preparingArtwork, setPreparingArtwork] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -370,6 +428,7 @@ export function VaultTab() {
     setEditing({ kind, item });
     setSaved(false);
     setDeleteArmed(false);
+    setPreparingArtwork(false);
     setEditorError(null);
   };
 
@@ -400,7 +459,7 @@ export function VaultTab() {
   };
 
   const saveItem = async () => {
-    if (!editing || !draft || saving || !draftReady(draft, editing.item)) return;
+    if (!editing || !draft || saving || preparingArtwork || !draftReady(draft, editing.item)) return;
     setSaving(true);
     setEditorError(null);
     try {
@@ -427,7 +486,7 @@ export function VaultTab() {
   };
 
   const deleteEditing = async () => {
-    if (!editing?.item || saving) return;
+    if (!editing?.item || saving || saved || preparingArtwork) return;
     if (!deleteArmed) {
       setDeleteArmed(true);
       return;
@@ -478,6 +537,12 @@ export function VaultTab() {
 
   const editingItem = editing?.item ?? null;
   const canSave = draft ? draftReady(draft, editingItem) : false;
+  const originalArtworkUrl = editingItem?.kind === "card" && editingItem.hasArtwork
+    ? vaultCardArtworkUrl(editingItem.id, editingItem.updatedAt)
+    : null;
+  const draftArtworkUrl = draft?.kind === "card" && draft.artwork !== undefined
+    ? draft.artwork && `${CARD_ARTWORK_JPEG_PREFIX}${draft.artwork}`
+    : originalArtworkUrl;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
@@ -500,37 +565,7 @@ export function VaultTab() {
           <div className="rounded-[36px] border border-border/60 bg-muted/10 p-5">
             <div className="flex gap-4 overflow-x-auto pb-1">
               {cards.map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => openEditor("card", card)}
-                  aria-label={`Edit ${itemTitle(card)}`}
-                  className={cn(
-                    CARD_ASPECT,
-                    CARD_WIDTH,
-                    "flex shrink-0 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-background p-4 text-left transition hover:bg-muted/20",
-                  )}
-                >
-                  <span className="flex items-start justify-between gap-2">
-                    <span className="truncate text-[13px] font-semibold text-foreground">
-                      {card.label || "Card"}
-                    </span>
-                    {card.brand ? (
-                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-                        {BRAND_LABEL[card.brand]}
-                      </span>
-                    ) : (
-                      <CreditCard className="size-4 shrink-0 text-muted-foreground/60" />
-                    )}
-                  </span>
-                  <span className="font-mono text-sm tracking-[0.18em] text-muted-foreground">
-                    •••• {card.last4}
-                  </span>
-                  <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground/80">
-                    <span className="truncate">{card.nameOnCard || "—"}</span>
-                    <span className="shrink-0">{vaultExpiryText(card.expMonth, card.expYear)}</span>
-                  </span>
-                </button>
+                <CardTile key={card.id} card={card} onEdit={() => openEditor("card", card)} />
               ))}
               <button
                 type="button"
@@ -645,7 +680,7 @@ export function VaultTab() {
           if (!open) closeEditor();
         }}
       >
-        <DialogContent className="sm:max-w-lg rounded-3xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {editing ? `${editingItem ? "Edit" : "Add"} ${KIND_LABEL[editing.kind]}` : ""}
@@ -665,6 +700,12 @@ export function VaultTab() {
             <div className="py-1">
               {draft.kind === "card" ? (
                 <div className="grid grid-cols-2 gap-3">
+                  <VaultCardArtworkPicker
+                    src={draftArtworkUrl}
+                    disabled={saving || saved}
+                    onChange={(artwork) => set<CardDraft>({ artwork })}
+                    onBusyChange={setPreparingArtwork}
+                  />
                   <Field label="Label" className="col-span-2">
                     <Input
                       value={draft.label}
@@ -885,47 +926,45 @@ export function VaultTab() {
             </div>
           ) : null}
 
-          <DialogFooter className="pt-2">
+          <DialogFooter className="flex-row items-center justify-between pt-2 sm:justify-between">
+            {editingItem && (
+              <motion.button
+                layout
+                type="button"
+                onClick={() => void deleteEditing()}
+                disabled={saving || saved || preparingArtwork}
+                aria-label={deleteArmed ? "Confirm delete" : "Delete"}
+                title={deleteArmed ? "Click again to delete" : "Delete"}
+                transition={gentleSpring}
+                className={cn(
+                  "flex h-8 items-center justify-center overflow-hidden rounded-full text-red-500 transition-colors hover:bg-red-500/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-40",
+                  deleteArmed ? "gap-1.5 px-2.5" : "w-8 px-0",
+                )}
+              >
+                <Trash2Icon className="size-4 shrink-0" />
+                <AnimatePresence initial={false}>
+                  {deleteArmed ? (
+                    <motion.span
+                      key="delete-confirm-label"
+                      initial={{ opacity: 0, width: 0 }}
+                      animate={{ opacity: 1, width: "auto" }}
+                      exit={{ opacity: 0, width: 0 }}
+                      transition={gentleSpring}
+                      className="overflow-hidden whitespace-nowrap text-xs font-semibold leading-none"
+                    >
+                      Delete
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
+              </motion.button>
+            )}
             <ConfirmGroup
               onCancel={closeEditor}
               onConfirm={() => void saveItem()}
               saving={saving}
               saved={saved}
-              confirmDisabled={!canSave}
+              confirmDisabled={!canSave || preparingArtwork}
               confirmLabel="Save"
-              leading={
-                editingItem ? (
-                  <motion.button
-                    layout
-                    type="button"
-                    onClick={() => void deleteEditing()}
-                    disabled={saving}
-                    aria-label={deleteArmed ? "Confirm delete" : "Delete"}
-                    title={deleteArmed ? "Click again to delete" : "Delete"}
-                    transition={gentleSpring}
-                    className={cn(
-                      "flex h-8 items-center justify-center overflow-hidden rounded-full text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-40",
-                      deleteArmed ? "gap-1.5 px-2.5" : "w-8 px-0",
-                    )}
-                  >
-                    <Trash2Icon className="size-4 shrink-0" />
-                    <AnimatePresence initial={false}>
-                      {deleteArmed ? (
-                        <motion.span
-                          key="delete-confirm-label"
-                          initial={{ opacity: 0, width: 0 }}
-                          animate={{ opacity: 1, width: "auto" }}
-                          exit={{ opacity: 0, width: 0 }}
-                          transition={gentleSpring}
-                          className="overflow-hidden whitespace-nowrap text-xs font-semibold leading-none"
-                        >
-                          Delete
-                        </motion.span>
-                      ) : null}
-                    </AnimatePresence>
-                  </motion.button>
-                ) : undefined
-              }
             />
           </DialogFooter>
         </DialogContent>

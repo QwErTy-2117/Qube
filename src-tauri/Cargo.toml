@@ -1,6 +1,6 @@
 [package]
 name = "qube"
-version = "0.0.128"
+version = "0.0.129"
 description = "Qube Desktop"
 authors = ["you"]
 edition = "2021"

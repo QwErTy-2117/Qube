@@ -14,8 +14,8 @@ Open **Settings** (the gear in the app) and choose the **Vault** tab, next to
 ## What you can store
 
 - **Cards** — payment cards shown as credit-card-shaped tiles with the label,
-  brand, last four digits, cardholder name and expiry. The brand is detected
-  from the number (Visa, Mastercard, Amex, Discover).
+  and last four digits. Cards without artwork show a basic tile with the
+  detected brand (Visa, Mastercard, Amex, Discover), cardholder name and expiry.
 - **Logins** — a website or service with username, password, notes and an
   optional two-step (authenticator) key.
 - **API keys** — a named key plus notes.
@@ -25,6 +25,13 @@ Saved cards appear as tiles in the large rounded container; the dashed
 **Add card** tile is always the last one. Logins, API keys and contacts are a
 compact list below it. Hover a row for **Edit** and **Delete**, or use the
 **Add** dropdown on the right to add a login, key or contact.
+
+To show the original card design, open **Add card** or edit an existing card
+and choose a PNG, JPG or WebP under **Card artwork**. Use an issuer-provided
+image or cover the card details before taking a photo. Qube resizes the image
+locally and saves it in the encrypted vault. Qube doesn't look up designs
+from card numbers or use Apple Wallet. To return to the basic tile, choose
+**Remove artwork**, then **Save**.
 
 ## Editing and revealing secrets
 
@@ -36,8 +43,8 @@ fields empty. Enter a single space to clear a saved secret.
 Saved secrets are never shown by default. Use the eye (**reveal**) toggle in
 the editor to show one value on demand, and hide it again when you're done.
 
-Deleting an item asks for confirmation first (press the delete button again
-to arm it). There is no undo.
+In card and secret editors, **Delete** is on the left. Press it once to arm
+it and a second time to confirm. There is no undo.
 
 ## Where it is stored, and how it is protected
 

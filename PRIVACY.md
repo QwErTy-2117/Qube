@@ -31,7 +31,7 @@ When you use Qube, you may provide:
 * **Provider credentials.** API keys, base URLs or endpoint settings, and the derived list of available models for the Providers you configure. Stored locally on your device so Qube can call the Provider on your behalf.
 * **ChatGPT sign-in, if you use it.** If you choose Login with ChatGPT, Qube creates a signed, HTTP-only session cookie and persists session state locally so requests can be proxied to the ChatGPT service under your account.
 * **Workspace content.** Files you place in the Workspace or that the Agent creates for you — documents, presentations, spreadsheets, images, code — as well as the text of prompts, attachments, and instructions you send in the chat.
-* **Connector authorizations.** When you link an external service, you authorize via OAuth. The integration partner (currently Composio) facilitates the connection and retains the tokens needed to perform actions; Qube stores connection status and a random identifier for your installation locally, which it uses to look up your connections at the integration partner. You can disconnect at any time.
+* **App authorizations.** When you link an external service from the Apps page, you authorize via OAuth. The integration partner (currently Composio) facilitates the connection and retains the tokens needed to perform actions; Qube stores connection status and a random identifier for your installation locally, which it uses to look up your connections at the integration partner. GitHub is the exception: it connects through Qube's own GitHub App, and the token GitHub issues is stored only on this device with owner-only file permissions. Telegram stores the bot token you create, also only on this device. You can disconnect any app at any time.
 * **Tasks, browser automation, and desktop settings.** Scheduled tasks and heartbeat configuration, including their instructions, schedules, and per-task permissions, as well as permission settings (such as whether destructive actions or automatic approval are enabled) and startup preferences.
 * **Vault entries, if you use the Vault.** Payment cards, logins, API keys and contacts you save in the Settings Vault tab. Stored on your device in the local data directory, encrypted at rest with a per-install key; see the [Vault guide](docs/vault.md). Vault entries are not sent to any server.
 
@@ -116,9 +116,9 @@ If you use **Login with ChatGPT**, requests are forwarded through the ChatGPT pr
 
 **How providers may handle it:** each Provider applies its own terms and privacy policy to prompts and outputs, including any browser or Computer Use observations that were included as context. Some retain logs or use data to improve services; others offer zero-retention or enterprise controls. We do not control those practices and do not promise whether a Provider does or does not train on data — that depends on the Provider and your agreement with them. Review the Provider's policy before sending sensitive data or letting the Agent browse or use your desktop with sensitive content visible, and consider a local model or omitting/closing sensitive details when stricter controls are needed.
 
-### 6.2 Connectors and integration partners
+### 6.2 Apps and integration partners
 
-When you authorize a Connector, the integration partner (currently Composio) handles OAuth and, for each tool call, receives the inputs the Agent provided (for example, an email draft, query, or file reference) and authentication data needed for the action, then forwards the action to the external service and returns the result.
+Apps are described in the Terms as Connectors. When you authorize an App, the integration partner (currently Composio) handles OAuth and, for each tool call, receives the inputs the Agent provided (for example, an email draft, query, or file reference) and authentication data needed for the action, then forwards the action to the external service and returns the result. GitHub and Telegram actions do not pass through the integration partner: Qube calls the service directly with the credential stored on this device.
 
 ### 6.3 External websites and services reached via tools
 
@@ -129,6 +129,23 @@ When you authorize a Connector, the integration partner (currently Composio) han
 ### 6.4 Other helpers
 
 Model discovery, driver installations, and similar helpers may contact their respective services (for example, to list models or fetch a component) but do not receive your prompts beyond what is needed for that specific request. In the current build these include: checking GitHub for application updates; looking up the current Codex client version on the npm registry when you use Login with ChatGPT; loading website icons for cited sources from DuckDuckGo's icon service (which receives the domain names of those sources) and app logos from Composio; and browsing skills marketplaces when you open them in Settings. Custom MCP servers you add run on your device and may contact services of their own.
+
+### 6.3 Desktop notifications and voice
+
+**Notifications.** When Qube is not the window in front of you, a finished reply,
+a question, or an approval request can raise an operating-system notification.
+The notification carries the title and, if you leave previews on, part of the
+message. Notifications are rendered by your operating system and may appear on a
+lock screen or in a notification history outside Qube's control; turn them off,
+or turn previews off, in Settings → Notifications. On systems that support
+notification actions, an approval notification can be allowed or denied without
+opening Qube; that answer is sent to Qube's local permission endpoint.
+
+**Voice.** Reading replies aloud uses the speech synthesis built into your
+operating system; the text is passed to the system voice on your device and is
+not sent to Qube or to your model provider for this purpose. Dictation uses the
+system speech recognition, which on some platforms is a cloud service governed by
+that platform's terms. Neither feature attaches audio to a message.
 
 We do not control third-party availability, security, or data handling. Using a Provider, Connector, or the managed browser means you accept that its terms will apply to that portion of the processing. This sharing is consistent with the disclosure in the Terms.
 
@@ -174,9 +191,9 @@ Depending on your jurisdiction, you may have rights to access, correct, delete, 
 
 * **Access and export.** View stored content through the session list, or by opening the local data and workspace folders. Copying those files is an export.
 * **Correction.** Edit tasks or files in the application, or edit memory entries by editing the underlying data files while Qube is closed.
-* **Deletion.** Delete individual sessions, tasks, or workspace files in the UI; clear provider credentials or disconnect ChatGPT and Connectors in Settings; use **Settings → Advanced → Hard Reset** to erase all local Qube data (including memory, workspace files and attachments, logs, learned skills, browser profiles, and browser storage); or remove the corresponding local files while Qube is closed. To limit Computer Use access, uninstall the driver or revoke its system permissions at the OS level. Hard Reset also clears the managed browser's profile (cookies and sign-ins).
-* **Objection or restriction.** Leave optional profile fields blank, erase stored memory with Hard Reset or by deleting the local memory files, ask Qube to pause the heartbeat task, avoid browser or Computer Use tasks, use a local model to avoid sending prompts (and, where applicable, browser or Computer Use observations) to a cloud provider, or avoid connecting a Connector.
-* **Withdraw consent.** Disconnect a Connector or sign out of ChatGPT at any time; stop using browser or Computer Use tasks, or change the default model or remove a Provider to stop future sends to that Provider.
+* **Deletion.** Delete individual sessions, tasks, or workspace files in the UI; clear provider credentials or disconnect ChatGPT and Apps on the Apps page; use **Settings → Advanced → Hard Reset** to erase all local Qube data (including memory, workspace files and attachments, logs, learned skills, browser profiles, and browser storage); or remove the corresponding local files while Qube is closed. To limit Computer Use access, uninstall the driver or revoke its system permissions at the OS level. Hard Reset also clears the managed browser's profile (cookies and sign-ins).
+* **Objection or restriction.** Leave optional profile fields blank, erase stored memory with Hard Reset or by deleting the local memory files, ask Qube to pause the heartbeat task, avoid browser or Computer Use tasks, use a local model to avoid sending prompts (and, where applicable, browser or Computer Use observations) to a cloud provider, or avoid connecting an App.
+* **Withdraw consent.** Disconnect an App or sign out of ChatGPT at any time; stop using browser or Computer Use tasks, or change the default model or remove a Provider to stop future sends to that Provider.
 
 Requests that concern data held by a Model Provider, integration partner, or connected service (for example, deletion from an email or project service) must be made directly to that party under its policy.
 
@@ -184,7 +201,7 @@ Requests that concern data held by a Model Provider, integration partner, or con
 
 Qube does not maintain a Qube-hosted account. To remove data:
 
-1. Use **Settings → Advanced → Hard Reset** to erase Qube's local data, workspace files and attachments, logs, learned skills, browser profiles, and browser storage, then restart with fresh defaults. Hard Reset does not disconnect Connectors at the integration partner — disconnect them in **Settings → Connectors** first (see step 4). Alternatively, delete sessions, tasks, and workspace files individually, and disconnect any Connectors and ChatGPT sessions. If you installed Computer Use, revoke its system permissions if you no longer want that access path available.
+1. Use **Settings → Advanced → Hard Reset** to erase Qube's local data, workspace files and attachments, logs, learned skills, browser profiles, and browser storage, then restart with fresh defaults. Hard Reset does not disconnect Apps at the integration partner or revoke GitHub access — disconnect them on the **Apps** page first (see step 4). Alternatively, delete sessions, tasks, and workspace files individually, and disconnect any Apps and ChatGPT sessions. If you installed Computer Use, revoke its system permissions if you no longer want that access path available.
 2. If you prefer to remove files manually, quit Qube and delete the local data folder (including `.memory/`, `.agents/`, browser profiles, logs, and any `agent.sqlite` files) and the workspace. If you configured a custom data directory, remove that path instead. If `WORKSPACE_PATH` points outside the data directory, remove that workspace separately.
 3. Clear browser storage for the Qube origin or clear site data for the local origin if you did not use Hard Reset.
 4. At the external services, revoke access for Qube or the integration partner.

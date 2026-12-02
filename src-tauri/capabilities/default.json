@@ -1,7 +1,9 @@
 {
   "identifier": "default",
   "description": "Default capabilities for Qube desktop",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "remote": {
     "urls": [
       "http://localhost:*",
@@ -34,6 +36,7 @@
     "dialog:allow-message",
     "dialog:allow-confirm",
     "dialog:allow-ask",
-    "dialog:allow-open"
+    "dialog:allow-open",
+    "notification:default"
   ]
 }

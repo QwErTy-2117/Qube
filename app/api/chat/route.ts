@@ -260,6 +260,8 @@ export async function POST(req: Request) {
               // Foreground user chat: kernel-gated tools may raise the approval
               // card instead of denying outright.
               interactive: true,
+              // The chat is the one session the user talks to.
+              role: "main",
             });
             await turn.finalize();
           } catch (e) {
@@ -365,6 +367,9 @@ export async function POST(req: Request) {
             userName: typeof userName === "string" ? userName : undefined,
             userAbout: typeof userAbout === "string" ? userAbout : undefined,
             memoryEnabled: true,
+            // The chat is the one session the user talks to. Background work
+            // runs elsewhere and reaches this conversation as a message.
+            sessionRole: "main",
           });
           // Verified delivery + normal-chat research dedup happen only after
           // a successful turn with visible reply text.

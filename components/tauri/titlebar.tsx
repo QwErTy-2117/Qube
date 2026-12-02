@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useThreadStore } from "@/lib/chat/thread-store";
+import { useSidebarStore } from "@/lib/shell/sidebar-store";
 
 async function getWindow() {
   const mod = await import("@tauri-apps/api/window");
@@ -15,10 +15,10 @@ export function Titlebar() {
   const initialized = useRef(false);
   // Sidebar width to exclude from window drag: Base root has pl-2 (8px) +
   // QubeSidebar w-12 collapsed (48px) / w-64 expanded (256px). The drag
-  // strip starts AFTER the sidebar so the whole left sidebar stays
-  // clickable and never drags the window. Hook at top (before any early
-  // return) to keep hook order stable.
-  const sidebarExpanded = useThreadStore((s) => s.expanded);
+  // Sidebar width to exclude from window drag: the drag strip starts AFTER
+  // the sidebar so the whole left column stays clickable and never drags the
+  // window. Hook at top (before any early return) to keep hook order stable.
+  const sidebarWidth = useSidebarStore((s) => s.width);
 
   useEffect(() => {
     if (initialized.current) return;
@@ -260,7 +260,7 @@ export function Titlebar() {
           below is right-side only. */}
       <div
         data-tauri-drag-region={isTauri ? true : undefined}
-        style={{ left: sidebarExpanded ? 264 : 56 }}
+        style={{ left: sidebarWidth + 8 }}
         className="fixed top-0 right-0 h-14 z-40 select-none bg-transparent pointer-events-auto"
         aria-hidden
       />

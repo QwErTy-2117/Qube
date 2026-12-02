@@ -8,17 +8,13 @@
         "type": "tabs",
         "children": [
           {
-            "id": "655fa7a91be7adde",
+            "id": "2d3ae9855347d14e",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "file:/home/luca/Projects/vari/It might be useful/bomb/supermarket-bomb-guide.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "supermarket-bomb-guide"
+              "title": "New tab"
             }
           }
         ]
@@ -187,8 +183,11 @@
       "bases:Create new base": false
     }
   },
-  "active": "655fa7a91be7adde",
+  "active": "2d3ae9855347d14e",
   "lastOpenFiles": [
+    "file:/home/luca/Scuola/1H/Geostoria/Grecia/riassunto-libro.md",
+    "file:/home/luca/Downloads/Qube test/03-recording-checklist.md",
+    "file:/home/luca/Projects/vari/It might be useful/bomb/supermarket-bomb-guide.md",
     "Qube Server.md",
     "Qube Pay.md",
     "file:/home/luca/Downloads/files/03-recording-checklist.md",

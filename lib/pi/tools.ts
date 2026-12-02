@@ -141,7 +141,8 @@ export function createPiTools(threadId: string, opts?: PiToolsOptions) {
         "ALWAYS mark items complete the moment each sub-task finishes — even when there is only ONE item, call TodoWrite again to flip it to completed. Never end a task with items still in_progress. " +
         "If your turn ends with items unfinished you will get a silent nudge to continue — keep working until everything is completed, then summarize. " +
         "Update immediately after finishing a sub-task. If you change direction, rewrite the list with dropped items removed. " +
-        "When all items are completed the goals panel clears (session-scoped, ephemeral).",
+        "When all items are completed the goals panel clears (session-scoped, ephemeral). " +
+        "When this list carries out one of the user's standing goals, name that goal in `goal` (its id, or a short title if it is new). Those items then become that goal's tasks on the Goals page, so a background session continues them instead of starting again.",
       inputSchema: z.object({
         todos: z
           .array(
@@ -152,16 +153,44 @@ export function createPiTools(threadId: string, opts?: PiToolsOptions) {
             })
           )
           .describe("The updated todo list. Replaces any previous list."),
+        goal: z
+          .string()
+          .optional()
+          .describe(
+            "The user's goal this list works on: an existing goal id, or a short title to create/merge one. Omit when the list is not part of a standing goal.",
+          ),
       }),
-      execute: async ({ todos }: { todos: Array<{ content: string; status: string; activeForm: string }> }) => {
+      execute: async ({
+        todos,
+        goal,
+      }: {
+        todos: Array<{ content: string; status: string; activeForm: string }>;
+        goal?: string;
+      }) => {
         if (!Array.isArray(todos)) return "Error: `todos` must be an array.";
         // Transcript IS the store — no persistence needed. Return short confirmation.
         const done = todos.filter((t) => t.status === "completed").length;
-        // Mirror into the durable goal store so background runs + next chats
-        // can resume (non-fatal, fire-and-forget).
+        // Attach the plan to the user's goal so background runs resume it and
+        // the Goals page shows these steps under that goal (non-fatal).
         try {
-          const { mirrorChatPlan } = await import("@/lib/goals/store");
-          await mirrorChatPlan(threadId, todos).catch(() => {});
+          const { findGoal, getGoal, mirrorChatPlan, upsertGoal } = await import("@/lib/goals/store");
+          let goalId: string | undefined;
+          const named = typeof goal === "string" ? goal.trim() : "";
+          if (named) {
+            const existing = (await getGoal(named)) ?? (await findGoal(named));
+            const resolved =
+              existing ??
+              (await upsertGoal({ topic: named, lane: "chat", source: "chat", threadId }));
+            // Remember which conversation owns the goal so later calls need no
+            // `goal` argument once the user's request has moved on.
+            if ("created" in resolved) {
+              const { created: _created, ...stored } = resolved;
+              goalId = stored.id;
+            } else {
+              goalId = resolved.id;
+            }
+          }
+          await mirrorChatPlan(threadId, todos, goalId).catch(() => {});
         } catch {}
         return `Todos have been updated (${done}/${todos.length} completed). Continue to use TodoWrite to track progress.`;
       },

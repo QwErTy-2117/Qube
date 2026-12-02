@@ -14,10 +14,16 @@
  */
 
 import { buildPiSystemPrompt } from "./system-prompt";
-import { createPiTools } from "./tools";
+import { resolveSessionRole, type SessionRole } from "./session-role";
+import { formatProviderError } from "./provider-errors";
+
+export { formatProviderError };
 import { providerStore } from "./provider-store";
 import { createPiModelClient, createPiModelClientForRequest } from "./model-client";
-import { loadMcpTools, closeMcpClients } from "./mcp";
+import { closeMcpClients } from "./mcp";
+import { assembleTools } from "./tool-assembly";
+import { wireModel } from "./model-wiring";
+import { compactionChunk, overflowCompaction, preflightCompaction, type CompactionNotify } from "./turn-compaction";
 import {
   maxSilentRounds,
   maxGoalRounds,
@@ -58,7 +64,6 @@ import {
 import { buildVerificationNudge, formatUnverifiedNote, verifyCompletion, type VerificationResult } from "@/lib/agent/completion-verifier";
 import {
   createTraceId,
-  logContextBudget,
   logEvent,
   logModelUsage,
   logVerification,
@@ -69,7 +74,6 @@ import {
   estimateTokens,
   estimateToolDefinitionsTokens,
   recordContextCalibration,
-  resolveContextWindow,
 } from "./context-budget";
 import { getWorkspacePath } from "@/lib/middleware/workspace";
 import { boundToolOutput } from "./tool-output";
@@ -91,6 +95,12 @@ export type PiConfig = {
   userName?: string;
   userAbout?: string;
   memoryEnabled?: boolean;
+  /**
+   * Which session this run is. The main session is the user's conversation and
+   * answers only what they asked there; a secondary session carries background
+   * work and never reaches the user directly. Defaults to `main`.
+   */
+  sessionRole?: SessionRole;
 };
 
 export function resolveMemoryEnabled(_explicit?: boolean): boolean {
@@ -105,90 +115,6 @@ export function resolveMemoryEnabled(_explicit?: boolean): boolean {
  * /models checks the key, chat checks quota/billing/workspace/endpoint.
  * Classify by status/type so users get the right fix instead of a raw dump.
  */
-export function formatProviderError(raw: string, modelName?: string, prefixError = false): string {
-  const model = modelName ? `"${modelName}"` : "The model";
-  const base = prefixError && !/^error/i.test(raw.trim()) ? `Error: ${raw.slice(0, 2000)}` : raw.slice(0, 2000);
-  const isChatGPT = modelName ? /^chatgpt:/i.test(modelName) : /chatgpt|login-with-chatgpt|responses_request_failed|usage_limit/i.test(raw);
-
-  if (isChatGPT && /not_authenticated|refresh_token_invalid|token_refresh_failed|expired|signed out|no session/i.test(raw)) {
-    return (
-      `${base}\n\n${model} needs your ChatGPT sign-in, which is missing or expired.\n` +
-      `Fix: in Settings → ChatGPT use “Connect OpenAI subscription” to reconnect, then pick a ChatGPT model again.`
-    );
-  }
-  if (isChatGPT && /model_not_allowed/i.test(raw)) {
-    return (
-      `${base}\n\n${model} is not available on your ChatGPT plan.\n` +
-      `Fix: in chat pick a model from Settings → ChatGPT → models (that list is your plan's actual access), or check your subscription.`
-    );
-  }
-  if (isChatGPT && /model_not_found|does not exist or you do not have access/i.test(raw)) {
-    return (
-      `${base}\n\n${model} does not exist on your ChatGPT plan (renamed or plan-gated by OpenAI).\n` +
-      `Fix: in chat pick a model from Settings → ChatGPT → models — that list is your plan's live access. ` +
-      `Qube also auto-remaps stale defaults on the next message; resend to retry.`
-    );
-  }
-  if (isChatGPT && /usage_limit_reached|usage_limit/i.test(raw)) {
-    return (
-      `${base}\n\n${model} hit your ChatGPT plan's usage limit (OpenAI enforces this on your account, not Qube).\n` +
-      `Fix: wait for the reset window, pick a smaller ChatGPT model, or switch to another provider (Ollama works locally).`
-    );
-  }
-  if (isChatGPT && /rate_limited/i.test(raw)) {
-    return (
-      `${base}\n\n${model} was throttled by Qube's local ChatGPT proxy (too many model calls in a minute).\n` +
-      `Fix: retry in a minute. Long agent runs with many tool steps can trip this, but it is not an OpenAI quota error.`
-    );
-  }
-
-  if (/only be used from within OpenCode|FreeTier/i.test(raw)) {
-    return (
-      `${base}\n\n${model} is an OpenCode Zen free-tier model, which OpenCode only serves to its own official client. ` +
-      `This block comes from OpenCode, not Qube.\n` +
-      `Fix: in Settings → Model use a paid Zen model (add billing at https://opencode.ai/zen), ` +
-      `or switch to another provider (Ollama works locally with no key).`
-    );
-  }
-  if (/rate limit|rate_limited|429|FreeUsageLimit/i.test(raw)) {
-    return (
-      `${base}\n\n${model} is rate-limited / out of chat quota (429). ` +
-      `Note: Settings checks the key by listing models — that passes even when chat quota is gone.\n` +
-      `Fix: check billing/credits on the provider dashboard, wait 1-2 min, try a smaller/cheaper model, ` +
-      `or use Ollama locally. For Mistral free keys the chat quota is often 0.`
-    );
-  }
-  if (/401|invalid.*api.*key|unauthorized|authentication_failed|AuthError.*[Ii]nvalid/i.test(raw)) {
-    return (
-      `${base}\n\n${model} rejected the API key (401).\n` +
-      `Fix: open Settings → Model, re-enter the key for this provider, then pick the model again.`
-    );
-  }
-  if (/blocked by upstream|workspace.*blocked|403/i.test(raw)) {
-    return (
-      `${base}\n\n${model} was blocked upstream (403) — account/workspace flagged or model disabled.\n` +
-      `Fix: check the provider dashboard (billing, workspace status, enabled models).`
-    );
-  }
-  if (/404|not found|no such model/i.test(raw)) {
-    return (
-      `${base}\n\n${model} was not found on this endpoint (404).\n` +
-      `Fix: refresh models in Settings (the model may be deprecated/renamed), ` +
-      `or check the base URL. Zen GPT models need /responses, others /chat/completions — Qube routes this automatically for the built-in Zen provider.`
-    );
-  }
-  if (/Anthropic Messages API|Google Generative API|SystemOne/i.test(raw)) {
-    return base;
-  }
-  if (/an error occurred/i.test(raw)) {
-    return (
-      `${base}\n\n${model} failed. Open Settings → Model and try another model, or wait 1-2 min. ` +
-      `If it persists, check billing/quota on the provider dashboard.`
-    );
-  }
-  return base;
-}
-
 // ---------- Lifecycle ownership ----------
 
 type ActiveRun = {
@@ -276,13 +202,14 @@ function resolveSkills(config: PiConfig): SkillConfig[] {
 
 function buildPiSystemPromptWithCustom(
   custom?: string,
-  opts?: { skills?: SkillConfig[]; connectors?: string[]; userName?: string; userAbout?: string }
+  opts?: { skills?: SkillConfig[]; connectors?: string[]; userName?: string; userAbout?: string; role?: SessionRole }
 ): string {
   const base = buildPiSystemPrompt({
     skills: opts?.skills || [],
     connectors: opts?.connectors || [],
     userName: opts?.userName,
     userAbout: opts?.userAbout,
+    role: opts?.role,
   });
   if (!custom || !custom.trim()) return base;
   return `${base}\n\n## Custom Instructions\n\n${custom}`;
@@ -560,6 +487,7 @@ async function runPiWithVercel(
   signal: AbortSignal,
 ): Promise<{ verification: VerificationResult | null; sawError: boolean }> {
   const { streamText } = await import("ai");
+  const sessionRole = resolveSessionRole(config.sessionRole);
 
   // Skills + connectors resolve before prompt build (progressive disclosure)
   const skills = resolveSkills(config);
@@ -575,6 +503,7 @@ async function runPiWithVercel(
     connectors: connectorNames,
     userName: config.userName,
     userAbout: config.userAbout,
+    role: sessionRole,
   });
 
   // Repository-local guidance (AGENTS.md / CLAUDE.md / .qube rules), bounded
@@ -603,6 +532,7 @@ async function runPiWithVercel(
       const memCtx = await buildMemoryContext(
         config.messages as Array<Record<string, unknown>>,
         config.threadId,
+        { role: sessionRole },
       );
       if (memCtx) systemPrompt += `\n\n${memCtx}`;
     } catch (e: any) {
@@ -634,211 +564,41 @@ async function runPiWithVercel(
     }
   } catch {}
 
-  // Reasoning effort mapping. The providerOptions key is the AI SDK provider
-  // name, not the Qube provider id: every OpenAI-compatible provider
-  // (openai, deepseek, openrouter, ollama, custom, opencode/zen, chatgpt
-  // proxy, …) is a createOpenAI() client, so `openai.reasoningEffort` is
-  // forwarded as `reasoning_effort` on all of them. Only mistral uses its
-  // own SDK key. Previously only openai/mistral/chatgpt were mapped and
-  // thinking was silently dropped for every other provider.
-  const provResult = providerStore.getProviderByModel(config.modelName || "");
-  const providerId = provResult?.provider.id;
-  const providerOptions: Record<string, any> = {};
-  const effort = config.reasoningEffort;
-  if (effort && effort !== "off") {
-    if (providerId === "mistral") providerOptions.mistral = { reasoningEffort: effort };
-    else providerOptions.openai = { reasoningEffort: effort };
-  }
-  // Prompt caching (OpenAI-compatible providers only): send a stable cache key
-  // per thread so the system prompt + conversation prefix are cached upstream.
-  // Subsequent turns in the same thread hit the cache on the shared prefix,
-  // cutting input token cost roughly in half. Only applies to non-mistral
-  // providers (mistral uses its own SDK key, not providerOptions.openai).
-  if (providerId !== "mistral" && config.threadId) {
-    providerOptions.openai ??= {};
-    providerOptions.openai.promptCacheKey = config.threadId;
-    providerOptions.openai.promptCacheRetention = "24h";
-  }
-
-  const resolveModel = (modelId?: string | null) => {
-    const target = modelId || config.modelName || "";
-    const r = providerStore.getProviderByModel(target);
-    if (r?.provider.id === "chatgpt") {
-      if (!config.request) throw new Error(`ChatGPT model "${target}" requires request context.`);
-      return createPiModelClientForRequest(target, config.request);
-    }
-    return createPiModelClient(target);
-  };
-
-  // Validate model client creation (agent initialization failure)
+  // Model client and the options that ride with every call. See model-wiring.ts:
+  // the providerOptions key is the SDK's name, not Qube's provider id, and the
+  // prompt-cache key must be stable per conversation.
   let model: any;
+  let providerOptions: Record<string, Record<string, string>> = {};
   try {
-    model = resolveModel(config.modelName);
+    const wiring = wireModel({
+      modelName: config.modelName,
+      reasoningEffort: config.reasoningEffort,
+      request: config.request,
+      threadId: config.threadId,
+    });
+    model = wiring.model;
+    providerOptions = wiring.providerOptions;
   } catch (e: any) {
     console.error("[pi-harness] Model client init failed:", e.message);
     throw e;
   }
 
-  // Tool creation with permission gating (tool execution failures handled per-tool)
-  let tools: Record<string, any>;
-  let mcpClients: Awaited<ReturnType<typeof loadMcpTools>>["clients"] = [];
-  try {
-    tools = createPiTools(config.threadId, {
-      includeSubagents: true,
-      includeTodos: true,
-      parentModelName: config.modelName,
-      request: config.request,
-      userRequest: config.userRequest,
-      threadIdForScratchpad: config.threadId,
-    });
-    // Agent tools: schedules, heartbeat, user questions (goals=TodoWrite above)
-    try {
-      const { createPiAgentTools } = await import("./agent-tools");
-      const agentTools = createPiAgentTools({ threadId: config.threadId });
-      tools = { ...tools, ...agentTools };
-    } catch (e: any) {
-      console.warn("[pi-harness] Agent tools load failed (non-fatal):", e?.message || String(e));
-    }
-    // Memory tools: unified recall across all chats + past-session recall (under the hood)
-    // Omitted entirely when long-term memory is disabled so the model cannot
-    // read or write persistent memory for this run.
-    if (memoryEnabled) {
-      try {
-        const { createPiMemoryTools } = await import("./memory-tools");
-        const memoryTools = createPiMemoryTools(config.threadId);
-        tools = { ...tools, ...memoryTools };
-      } catch (e: any) {
-        console.warn("[pi-harness] Memory tools load failed (non-fatal):", e?.message || String(e));
-      }
-    }
-  } catch (e: any) {
-    console.error("[pi-harness] Tool creation failed:", e.message);
-    throw new Error(`Failed to initialize Pi tools: ${e.message}`);
-  }
-
-  // Connectors: Composio external service tools — isolated, non-fatal.
-  // Every connector tool goes through the unified permission middleware so
-  // the Advanced hard limits (connectors / destructive actions) are enforced
-  // even for reads. Sensitive writes are self-reviewed; only an escalation
-  // reaches the PermissionBar. Read-only lookups pass through.
-  try {
-    const { loadConnectorTools } = await import("./connectors");
-    const conn = await loadConnectorTools(config.instanceId);
-    if (Object.keys(conn.tools).length > 0) {
-      console.log(`[pi-harness] Merging ${Object.keys(conn.tools).length} connector tools for thread ${config.threadId}`);
-      try {
-        const { withPermissionCheck } = await import("@/lib/middleware/permission-middleware");
-        for (const [name, def] of Object.entries(conn.tools as Record<string, any>)) {
-          const origExecute = (def as any)?.execute;
-          if (typeof origExecute !== "function") continue;
-          const bound = origExecute.bind(def);
-          (def as any).execute = async (args: any, extra?: any) => {
-            const input = typeof args === "object" && args !== null ? args : {};
-            try {
-              return await withPermissionCheck(
-                name,
-                input,
-                config.threadId,
-                (gated: any) => bound(gated, extra),
-                {
-                  category: "connector",
-                  modelName: config.modelName,
-                  request: config.request,
-                  userRequest: config.userRequest,
-                },
-              );
-            } catch (e: any) {
-              return `Connector action failed: ${e?.message || String(e)}`.slice(0, 1000);
-            }
-          };
-        }
-      } catch (e: any) {
-        console.warn("[pi-harness] Connector permission wrap failed (non-fatal):", e?.message || String(e));
-      }
-      tools = { ...tools, ...conn.tools };
-    }
-    if (conn.connected.length > 0) connectorNames = conn.connected;
-  } catch (e: any) {
-    console.error("[pi-harness] Connector load failed (non-fatal):", e.message);
-  }
-
-  // MCP: load custom servers (advanced settings) — failures are isolated per server
-  try {
-    const mcpResult = await loadMcpTools({ threadId: config.threadId, servers: config.mcpServers });
-    if (Object.keys(mcpResult.tools).length > 0) {
-      console.log(`[pi-harness] Merging ${Object.keys(mcpResult.tools).length} MCP tools for thread ${config.threadId}`);
-      tools = { ...tools, ...mcpResult.tools };
-    }
-    mcpClients = mcpResult.clients;
-    if (mcpResult.errors.length > 0) {
-      console.warn(`[pi-harness] ${mcpResult.errors.length} MCP server(s) failed to load:`, mcpResult.errors.map((e) => `${e.name}:${e.error}`).join(" | ").slice(0, 500));
-      // Surface MCP load errors to writer as visible warning (not fatal)
-      try {
-        const id = `pi-mcp-warn-${Date.now()}`;
-        writer.write({ type: "text-start", id } as any);
-        writer.write({ type: "text-delta", id, delta: `Warning: ${mcpResult.errors.length} MCP server(s) failed to start: ${mcpResult.errors.map((e) => `${e.name} (${e.error.slice(0, 100)})`).join(", ")}` } as any);
-        writer.write({ type: "text-end", id } as any);
-      } catch {}
-    }
-  } catch (e: any) {
-    console.error("[pi-harness] MCP load failed (non-fatal):", e.message);
-  }
-
-  // Computer Use: OS-level control via open-codex-computer-use (`ocu`).
-  // Native wrapper tools (computer_* prefix, no MCP collision). Failures are
-  // isolated — a missing binary yields a helpful install hint per call.
-  try {
-    const { createComputerTools } = await import("./computer-tools");
-    const { isComputerUseDisabled } = await import("./computer-use-mcp");
-    if (!isComputerUseDisabled()) {
-      const computerTools = createComputerTools(config.threadId, {
-        includeAskUser: true,
-        modelName: config.modelName,
-        request: config.request,
-        userRequest: config.userRequest,
-      });
-      console.log(`[pi-harness] Merging ${Object.keys(computerTools).length} computer-use tools for thread ${config.threadId}`);
-      tools = { ...tools, ...computerTools };
-    }
-  } catch (e: any) {
-    console.warn("[pi-harness] Computer-use tools load failed (non-fatal):", e?.message || String(e));
-  }
-
-  // Computer-use kernel: uniform describe → repeat-guard → permission →
-  // execute → verify → recover → log pipeline for browser/computer tools.
-  // Wraps BEFORE the observer below so lastToolError sees kernel results.
-  try {
-    const { applyKernel, kernelEnabled, StateTracker } = await import("@/lib/computer-use/index");
-    if (kernelEnabled()) {
-      applyKernel(tools as Record<string, any>, {
-        threadId: config.threadId,
-        interactive: true,
-        modelName: config.modelName,
-        request: config.request,
-        userRequest: config.userRequest,
-      });
-      try {
-        const resume = StateTracker.forThread(config.threadId).resumeContext();
-        if (resume) systemPrompt += `\n\n${resume}`;
-      } catch {}
-    }
-  } catch (e: any) {
-    console.warn("[pi-harness] Kernel wrap failed (non-fatal):", (e?.message || String(e)).slice(0, 200));
-  }
-
-  // NOTE: Do NOT patch tool schemas here. Pi built-in tools already carry Zod
-  // schemas, and MCP tools from @ai-sdk/mcp carry JSON-Schema (via jsonSchema(),
-  // exposed as dynamic tools) — both shapes are natively supported by AI SDK v6
-  // streamText. A previous defensive loop replaced any non-Zod inputSchema with
-  // z.object({}).passthrough(), which silently destroyed MCP tools' real
-  // parameters and caused the model to call MCP tools with missing/invalid args
-  // in a retry loop. Validation only.
-  for (const [name, def] of Object.entries(tools as Record<string, any>)) {
-    const s: any = (def as any)?.inputSchema ?? (def as any)?.parameters;
-    if (!s) {
-      console.warn(`[pi-harness] Tool "${name}" has no inputSchema/parameters — model calls to it may fail`);
-    }
-  }
+  // Tools for this run: the base set is fatal if it fails; connectors, MCP,
+  // computer use and the kernel layer on best-effort. See tool-assembly.ts.
+  const assembled = await assembleTools({
+    threadId: config.threadId,
+    modelName: config.modelName,
+    request: config.request,
+    userRequest: config.userRequest,
+    instanceId: config.instanceId,
+    mcpServers: config.mcpServers,
+    memoryEnabled,
+    writer,
+  });
+  const tools = assembled.tools;
+  const mcpClients = assembled.mcpClients;
+  if (assembled.connectorNames.length > 0) connectorNames = assembled.connectorNames;
+  if (assembled.resumeContext) systemPrompt += `\n\n${assembled.resumeContext}`;
 
   // Silent goal continuation: observe the latest TodoWrite snapshot and the
   // most recent tool failure so that when a turn ends with unfinished goals,
@@ -1001,74 +761,30 @@ async function runPiWithVercel(
   // Close on abort
   signal.addEventListener?.("abort", () => { void closeMcp(); }, { once: true });
 
-  // Context compaction (preflight): shrink what the model sees when the
-  // estimated request approaches the context window. Operates on UIMessages
-  // (whole-message cuts only); the summary is injected into the system prompt.
-  // Durable history on disk is untouched — only the next model call is reduced.
+  // Context compaction (preflight). See turn-compaction.ts: it returns the
+  // messages and prompt to use, plus whether the transcript needs a marker.
   let activeUiMessages = config.messages as Array<Record<string, unknown>>;
-  const notifyCompaction = (info: { freshSummary: boolean; hardCut?: boolean; retried?: boolean; stats: any }) => {
+  const notifyCompaction = (info: CompactionNotify) => {
     try {
-      writer.write({
-        type: "data-compaction",
-        data: {
-          compacted: true,
-          freshSummary: info.freshSummary,
-          hardCut: !!info.hardCut,
-          retried: !!info.retried,
-          keptMessages: info.stats?.keptMessages,
-          droppedMessages: info.stats?.droppedMessages,
-        },
-      } as any);
+      writer.write(compactionChunk(info) as any);
     } catch {}
   };
   let estimatedPromptTokens = 0;
   let toolTokensEstimate = 0;
-  const contextWindowTokens = resolveContextWindow(config.modelName).tokens;
-  try {
-    const { maybeCompactMessages } = await import("./compaction");
-    const compactionSpan = startSpan(config.threadId, "context.compaction", { phase: "preflight" });
-    const pre = await maybeCompactMessages({
-      messages: activeUiMessages,
-      threadId: config.threadId,
-      systemPrompt,
-      modelName: config.modelName,
-      request: config.request,
-      tools: tools as Record<string, unknown>,
-    });
-    if (pre.summaryBlock) systemPrompt += `\n\n${pre.summaryBlock}`;
-    activeUiMessages = pre.messages;
-    estimatedPromptTokens = pre.stats.estimatedTotalTokens;
-    toolTokensEstimate = pre.stats.toolTokens ?? estimateToolDefinitionsTokens(tools as Record<string, any>).tokens;
-    void logContextBudget(config.threadId, {
-      estimatedTokens: pre.stats.estimatedTotalTokens,
-      contextWindow: pre.stats.contextWindow || 0,
-      thresholdTokens: pre.stats.thresholdTokens,
-      systemTokens: pre.stats.systemTokens,
-      toolTokens: pre.stats.toolTokens,
-      calibrationFactor: pre.stats.calibrationFactor,
-      compacted: pre.compacted,
-      freshSummary: pre.freshSummary,
-      hardCut: pre.hardCut,
-    });
-    if (pre.compacted) {
-      try {
-        const { buildContextManifest } = await import("./context-manifest");
-        const manifest = await buildContextManifest({ threadId: config.threadId });
-        if (manifest) systemPrompt += `\n\n${manifest}`;
-      } catch {}
-    }
-    if (pre.freshSummary) notifyCompaction(pre);
-    await compactionSpan.end("ok", {
-      estimatedTokens: pre.stats.estimatedTotalTokens,
-      thresholds: pre.stats.thresholdTokens,
-      kept: pre.stats.keptMessages,
-      dropped: pre.stats.droppedMessages,
-      fresh: pre.freshSummary,
-      validated: pre.stats.summaryValidated,
-    });
-  } catch (e: any) {
-    console.warn("[pi-harness] Compaction preflight failed (non-fatal):", (e?.message || String(e)).slice(0, 200));
-  }
+  const preflight = await preflightCompaction({
+    messages: activeUiMessages,
+    threadId: config.threadId,
+    systemPrompt,
+    modelName: config.modelName,
+    request: config.request,
+    tools: tools as Record<string, unknown>,
+  });
+  systemPrompt = preflight.systemPrompt;
+  activeUiMessages = preflight.messages;
+  estimatedPromptTokens = preflight.estimatedPromptTokens;
+  toolTokensEstimate = preflight.toolTokensEstimate;
+  const contextWindowTokens = preflight.contextWindowTokens;
+  if (preflight.notify) notifyCompaction(preflight.notify);
 
   // Convert UIMessages to model messages (session recovery: full history provided)
   const { convertToModelMessages } = await import("ai");
@@ -1503,36 +1219,22 @@ async function runPiWithVercel(
     async function recoverFromOverflow(
       uiMessages: Array<Record<string, unknown>>,
     ): Promise<boolean> {
-      try {
-        const { maybeCompactMessages } = await import("./compaction");
-        const rec = await maybeCompactMessages({
-          messages: uiMessages,
-          threadId: config.threadId,
-          systemPrompt,
-          modelName: config.modelName,
-          request: config.request,
-          tools: tools as Record<string, unknown>,
-          force: true,
-          aggressive: true,
-        });
-        if (rec.compacted && rec.messages.length < uiMessages.length) {
-          if (rec.summaryBlock) systemPrompt += `\n\n${rec.summaryBlock}`;
-          activeUiMessages = rec.messages;
-          estimatedPromptTokens = rec.stats.estimatedTotalTokens;
-          toolTokensEstimate = rec.stats.toolTokens ?? toolTokensEstimate;
-          // Summaries are lossy; re-inject authoritative machine state.
-          try {
-            const { buildContextManifest } = await import("./context-manifest");
-            const manifest = await buildContextManifest({ threadId: config.threadId });
-            if (manifest) systemPrompt += `\n\n${manifest}`;
-          } catch {}
-          notifyCompaction({ ...rec, retried: true });
-          return true;
-        }
-      } catch (e: any) {
-        console.warn("[pi-harness] Overflow recovery failed:", (e?.message || String(e)).slice(0, 200));
-      }
-      return false;
+      const recovered = await overflowCompaction({
+        messages: uiMessages,
+        threadId: config.threadId,
+        systemPrompt,
+        modelName: config.modelName,
+        request: config.request,
+        tools: tools as Record<string, unknown>,
+        toolTokensEstimate,
+      });
+      if (!recovered) return false;
+      systemPrompt = recovered.systemPrompt;
+      activeUiMessages = recovered.messages;
+      estimatedPromptTokens = recovered.estimatedPromptTokens;
+      toolTokensEstimate = recovered.toolTokensEstimate;
+      if (recovered.notify) notifyCompaction(recovered.notify);
+      return true;
     }
   } catch (e: any) {
     // Distinguish tool execution failures vs transport/stream failures

@@ -15,7 +15,7 @@ process.env.QUBE_DATA_DIR = process.env.QUBE_DATA_DIR || dataDir;
 
 const pattern = process.argv[2] === 'acp' ? 'tests/acp.test.ts' : 'tests/*.test.ts';
 // Use shell:true so the glob expands on all platforms (cmd + bash + sh).
-const res = spawnSync(`npx tsx --test ${pattern}`, {
+const res = spawnSync(`npx tsx --test --test-concurrency=1 ${pattern}`, {
   stdio: 'inherit',
   shell: true,
   env: process.env,

@@ -2,7 +2,7 @@
 
 import { useEffect, useCallback } from "react";
 import { useLoginWithChatGPT } from "@opencoredev/loginwithchatgpt-react";
-import type { ProviderConfig } from "@/components/shared/settings-dialog";
+import type { ProviderConfig } from "@/lib/providers/config";
 import { detectModelIcon } from "@/lib/provider-icons";
 import { detectModelImageSupport } from "@/lib/agent/vision-support";
 import { detectModelThinkingSupport } from "@/lib/agent/thinking-support";

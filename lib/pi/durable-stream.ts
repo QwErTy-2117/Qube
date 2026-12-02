@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { AssistantEntry } from "@earendil-works/pi-durable";
 import { getOrCreateConversation, syncConversationAgent } from "@/lib/pi/durable-conversations";
+import { claimDurableDelivery, formatDeliveryPrompt, replyTextFromEntry } from "@/lib/pi/durable-delivery";
 
 export function buildRequestId(threadId: string, turnId: string): string {
   return `${threadId}:${turnId}`;
@@ -202,13 +203,15 @@ export async function streamDurableToWriter(
      * passes true; anything headless leaves it unset.
      */
     interactive?: boolean;
+    /** main for the user's conversation, secondary for background work. */
+    role?: import("@/lib/pi/session-role").SessionRole;
   },
 ): Promise<void> {
   const context = opts?.context ?? BACKGROUND_CONTEXT;
   const { formatProviderError } = await import("@/lib/pi/harness");
   const conv = await syncConversationAgent(
     threadId,
-    { modelName: opts?.modelName ?? null, reasoningEffort: opts?.reasoningEffort },
+    { modelName: opts?.modelName ?? null, reasoningEffort: opts?.reasoningEffort, role: opts?.role },
     context,
   );
   // Record this turn's foreground-ness for the durable browser extension
@@ -237,6 +240,15 @@ export async function streamDurableToWriter(
       console.warn("[durable] Capability install failed (non-fatal):", e instanceof Error ? e.message : String(e));
     }
   }
+  // Delivery ledger: the same claim/verify rule the streaming harness uses, so
+  // a finished background job reaches the conversation on either path.
+  const delivery = await claimDurableDelivery({ threadId, role: opts?.role });
+  // The directive rides on the input, not on the stored instructions: it
+  // applies to this turn only, so a later turn can never inherit a stale claim.
+  const input = delivery.claimed.length > 0
+    ? `${text}\n\n${formatDeliveryPrompt(delivery.claimed)}`
+    : text;
+
   const cursor = createDurableStreamCursor();
   const view = await conv.viewState(context);
   const current = (view as unknown as { value?: unknown }).value ?? view;
@@ -250,7 +262,7 @@ export async function streamDurableToWriter(
       } catch {}
     }) as never;
   } catch {}
-  const submission = await conv.submit({ type: "input", content: text, requestId } as never, context);
+  const submission = await conv.submit({ type: "input", content: input, requestId } as never, context);
   const abort = opts?.signal;
   try {
     if (abort?.aborted) throw new DOMException("Aborted before durable wait", "AbortError");
@@ -261,10 +273,18 @@ export async function streamDurableToWriter(
     for (const chunk of renderDurableViewDiff(((view as unknown as { value?: unknown }).value ?? {}) as never, cursor)) {
       try { writer.write(chunk); } catch {}
     }
-    void settled;
+    // Verify delivery from what the user actually saw, then close the claim.
+    try {
+      const answer = settled.status === "done" && settled.type === "input" ? settled.answer : undefined;
+      const entry = answer ? await conv.commit((tx) => tx.entry(AssistantEntry, answer), context) : undefined;
+      await delivery.finalize(replyTextFromEntry(entry ?? undefined));
+    } catch {
+      await delivery.release();
+    }
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     if (/abort/i.test(msg)) throw e;
+    await delivery.release();
     const hint = formatProviderError(msg, opts?.modelName, true);
     const id = `pi-durable-error-${Date.now()}`;
     try {

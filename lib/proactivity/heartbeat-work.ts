@@ -222,7 +222,7 @@ const LOCAL_SAFE_TOOLS = new Set([
   "read_file", "write_file", "edit_file", "list_directory", "read_external_file",
   "list_external_directory", "web_search", "web_fetch", "read_memory",
   "update_heartbeat", "heartbeat_work", "track_announcement", "schedule_task",
-  "present_file", "TodoWrite", "subagent", "ask_user",
+  "manage_goals", "present_file", "TodoWrite", "subagent", "ask_user",
 ]);
 
 const FINAL_CONNECTOR_ACTION_RE =

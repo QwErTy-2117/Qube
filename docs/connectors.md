@@ -1,14 +1,14 @@
-# Connected apps (connectors)
+# Apps
 
-Connectors let Qube work directly inside the apps you already use — reading
+Apps let Qube work directly inside the services you already use — reading
 an inbox, creating a calendar event, posting to Slack, filing a GitHub issue —
 using that app's normal sign-in. There are no bot tokens to create by hand.
 
 ## Which apps are supported
 
-Connectors are provided through [Composio](https://composio.dev/), an
+Most apps are provided through [Composio](https://composio.dev/), an
 integration service that handles each app's sign-in and API. Qube highlights
-a curated set of connectors:
+a curated set of apps. Three are Qube's own and do not go through Composio:
 
 - **Google** (one connection): Gmail, Google Calendar, Google Drive
 - **Team chat:** Slack
@@ -19,7 +19,7 @@ a curated set of connectors:
 - **Files and design:** Dropbox, Canva
 - **Social and video:** Reddit, YouTube
 
-**Settings → Connectors** has a search box and may also list other apps that
+**Apps** (a page in the sidebar, not a settings popup) has a search box, category filters, and may also list other apps that
 are configured in the Composio project behind the API key. The agent loads
 tools for every app you actually connect — the curated list only controls
 which apps Qube features by default, not which connected apps the agent can
@@ -27,7 +27,7 @@ use.
 
 ## Connecting an app
 
-1. Open **Settings → Connectors** (or the connectors step in onboarding).
+1. Open **Apps** from the sidebar (or the apps step in first run).
 2. Pick an app and choose connect. Your system browser opens the provider's
    normal OAuth sign-in page — log in and approve access there.
 3. The browser hands you back to Qube automatically (the desktop app
@@ -50,7 +50,7 @@ Connections are filed at Composio under a random ID created for your Qube
 install (stored locally in `.memory/composio-user-id`), so other installs
 using the same built-in key do not see your accounts.
 
-### The API key behind the connectors
+### The API key behind the apps
 
 Talking to Composio requires an API key.
 
@@ -95,7 +95,7 @@ Qube follows a read-first rule:
 This mirrors the local file rules — see
 [Permissions and privacy](./permissions-privacy.md).
 
-## Connectors in background work
+## Apps in background work
 
 - The periodic **check-in** (heartbeat) is never allowed to send, post, or
   delete on your behalf: its sensitive connector tools are replaced with
@@ -117,5 +117,5 @@ This mirrors the local file rules — see
 - “Pull new leads from Gmail into a spreadsheet with name, date and status.”
 
 If a task names an app that isn't connected, Qube says so once, points you to
-**Settings → Connectors**, and offers the closest file- or web-based
+**Apps**, and offers the closest file- or web-based
 alternative instead of pretending it has access.

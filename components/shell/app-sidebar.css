@@ -1,0 +1,227 @@
+/* Sidebar geometry, motion and hover labels.
+ *
+ * The proportions are the reference shell's: 280px default, 128–400px range,
+ * an 88px rail when collapsed, and a 10px gap before the hover label. Motion is
+ * short and eased so the rail feels mechanical rather than springy, and it is
+ * disabled entirely when the user asks for reduced motion.
+ */
+
+.app-sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex-shrink: 0;
+  background: var(--sidebar, var(--background));
+  color: var(--sidebar-foreground, var(--foreground));
+  border-inline-end: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  transition: width 180ms cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+.app-sidebar[data-dragging="true"] {
+  transition: none;
+}
+
+.app-sidebar-resize {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -3px;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 20;
+  background: transparent;
+}
+
+.app-sidebar-resize:hover,
+.app-sidebar-resize[data-active="true"] {
+  background: color-mix(in oklab, var(--border) 90%, transparent);
+}
+
+.app-sidebar-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: color-mix(in oklab, var(--foreground) 68%, transparent);
+  font-size: 13px;
+  line-height: 1;
+  text-align: start;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-sidebar-row:hover,
+.app-sidebar-row:focus-visible {
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+  color: var(--foreground);
+  outline: none;
+}
+
+.app-sidebar-row[aria-current="page"] {
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+}
+
+.app-sidebar-row[data-rail="true"] {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* The black label. It sits just outside the sidebar so it never covers the
+ * row it belongs to, and it is the same in the rail and the expanded panel. */
+.app-sidebar-label {
+  position: absolute;
+  inset-inline-start: calc(100% + 10px);
+  top: 50%;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 260px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #111312;
+  color: #f4f6f4;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(-2px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+  white-space: nowrap;
+}
+
+.app-sidebar-label > small {
+  color: rgb(244 246 244 / 62%);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.app-sidebar-row:hover > .app-sidebar-label,
+.app-sidebar-row:focus-visible > .app-sidebar-label {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ---- glyph motion ------------------------------------------------------ */
+
+.nav-glyph {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* Apps: the top-right box of the grid lifts out. */
+.icon-boxes .box-tr {
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    fill 200ms ease,
+    fill-opacity 200ms ease;
+}
+
+.app-sidebar-row:hover .icon-boxes .box-tr,
+.app-sidebar-row:focus-visible .icon-boxes .box-tr {
+  transform: translateY(-3.5px);
+  fill: currentColor;
+  fill-opacity: 0.16;
+}
+
+/* Schedule: the day cell fills in. */
+.icon-calendar .day {
+  transition:
+    fill 220ms ease,
+    fill-opacity 220ms ease;
+}
+
+.app-sidebar-row:hover .icon-calendar .day,
+.app-sidebar-row:focus-visible .icon-calendar .day {
+  fill: currentColor;
+  fill-opacity: 0.2;
+}
+
+/* Goals: the checklist writes itself, line by line. */
+.icon-checklist .line {
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+  transition: stroke-dashoffset 320ms ease;
+}
+
+.app-sidebar-row:hover .icon-checklist .line-1,
+.app-sidebar-row:focus-visible .icon-checklist .line-1 {
+  stroke-dashoffset: 0;
+}
+
+.app-sidebar-row:hover .icon-checklist .line-2,
+.app-sidebar-row:focus-visible .icon-checklist .line-2 {
+  stroke-dashoffset: 0;
+  transition-delay: 70ms;
+}
+
+.app-sidebar-row:hover .icon-checklist .line-3,
+.app-sidebar-row:focus-visible .icon-checklist .line-3 {
+  stroke-dashoffset: 0;
+  transition-delay: 140ms;
+}
+
+/* Vault: the shackle swings open. */
+.icon-vault .shackle {
+  transform-box: fill-box;
+  transform-origin: 20% 90%;
+  transition: transform 300ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.app-sidebar-row:hover .icon-vault .shackle,
+.app-sidebar-row:focus-visible .icon-vault .shackle {
+  transform: rotate(-30deg) translateY(-0.5px);
+}
+
+/* Settings: the gear turns. */
+.icon-gear {
+  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.app-sidebar-row:hover .icon-gear,
+.app-sidebar-row:focus-visible .icon-gear {
+  transform: rotate(60deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .app-sidebar-row,
+  .app-sidebar-label,
+  .nav-glyph,
+  .icon-boxes .box-tr,
+  .icon-calendar .day,
+  .icon-checklist .line,
+  .icon-vault .shackle,
+  .icon-gear {
+    transition: none;
+  }
+
+  .app-sidebar-row:hover .icon-checklist .line {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Providers: the key turns toward the lock. */
+.icon-key {
+  transform-box: fill-box;
+  transform-origin: 20% 20%;
+  transition: transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.app-sidebar-row:hover .icon-key,
+.app-sidebar-row:focus-visible .icon-key {
+  transform: rotate(18deg);
+}

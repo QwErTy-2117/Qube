@@ -113,7 +113,7 @@ accounts for the install's user ID, or warn the user in the Hard Reset dialog.
 ### 6. Terms consent is not versioned — Medium
 
 **Evidence.** Onboarding stores acceptance as `qube-terms-accepted` in local
-storage (`components/shared/onboarding-dialog.tsx`) without a version or date
+storage (`components/onboarding/first-run.tsx`) without a version or date
 of the document accepted.
 
 **Recommendation.** Store the accepted document version or hash and ask again

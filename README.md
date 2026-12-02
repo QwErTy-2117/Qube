@@ -16,24 +16,39 @@
 
 ## What is Qube?
 
-Qube is a personal assistant that lives on your computer. You tell it what you
-want in plain language and it gets the job done: researching online, writing
-documents and spreadsheets, organizing files, driving a browser, and working
-inside the apps you already use.
+Qube is a personal assistant that lives on your computer. There is **one
+conversation**, and it stays yours: no chat list, no threads to switch between,
+no "new chat" button. You tell Qube what you want in plain language and it keeps
+working on it — researching, writing documents and spreadsheets, organizing
+files, driving a browser, and acting inside the apps you connect.
 
-It is an autonomous agent, not a chatbot: it plans the steps, uses tools,
-checks its own work, and keeps going until the task is finished. Before
-sensitive actions it double-checks them against your request and asks for
-your approval when in doubt; destructive actions such as deleting files are
-off unless you turn them on. Qube itself runs on your machine, and your
-files, chats and settings stay there — what you ask is sent to the AI
-provider you choose.
+It is not a chatbot. Anything that is not about what you just asked goes to a
+**background session**: routines, the periodic check-in, scheduled runs,
+monitoring, side research. Those run out of sight, with their own context, so a
+short question is answered immediately instead of waiting on unrelated upkeep.
+When a background session has something you need, it reaches you as a message.
+
+Qube itself runs on your machine, and your files, conversation and settings stay
+there — what you ask is sent to the AI provider you choose.
 
 You bring the AI. Qube doesn't ship with a model — sign in with a ChatGPT
-subscription, paste an API key for one of 40+ built-in provider presets
-(OpenAI, Anthropic, Google, OpenRouter and many more) or any OpenAI-compatible
-endpoint, or point it at a local model through Ollama or LM Studio. You only
-ever pay your AI provider.
+subscription, pick one of the fifteen most-used API providers (OpenAI, Anthropic,
+Google, DeepSeek, xAI, Mistral, Groq, OpenRouter, Together, Fireworks,
+Perplexity, Cohere, Azure OpenAI, Ollama, LM Studio), add any OpenAI-compatible
+endpoint of your own, or run a local model. You only ever pay your AI provider.
+
+## The app is six places
+
+- **The conversation** (`/`) — the only chat there will ever be.
+- **Apps** — the marketplace of services Qube can act in.
+- **Providers** — the accounts Qube thinks with, with subscription usage circles.
+- **Schedule** — routines, reminders and the calendar.
+- **Goals** — what you want done, and the steps Qube is taking toward it.
+- **Vault** — cards, logins and contacts, encrypted on this machine.
+
+Settings, sound and voice, notifications and keyboard shortcuts are pages too,
+and every one of them can be reached from the sidebar that stays visible
+throughout.
 
 ## What you can do with it
 
@@ -42,24 +57,32 @@ ever pay your AI provider.
   invoices totaled into a spreadsheet — and get actual files back.
 - **Get real Office documents.** Properly formatted `.docx`, `.pptx` and
   `.xlsx` files (with live spreadsheet formulas), plus Markdown, CSV, PDFs
-  and images, all organized in a tidy local workspace and shown as file cards.
+  and images, organized in a tidy local workspace and shown as file cards.
+- **Give it goals and forget about them.** A goal is what you want; Qube breaks
+  it into tasks, works them in the background, and ticks them off where you can
+  see the progress without asking.
 - **Research without a dozen tabs.** Qube searches, reads pages, and returns
   short sourced answers with citations — and opens a watchable browser for
-  forms, bookings and tracking, handing you control for logins and two-factor
-  prompts.
-- **Work inside your apps.** Connect Gmail, Google Calendar and Drive, Slack,
-  GitHub, Notion, Linear, Jira, Trello, Asana, Airtable, HubSpot, Dropbox and
-  Canva with a normal sign-in window. Sends and creates are double-checked
-  and wait for your approval when in doubt; read-only lookups don't.
-- **Let it remember and repeat.** It remembers your preferences and projects
-  across chats, learns reusable playbooks, and can run scheduled tasks and a
+  forms, bookings and tracking. Folded down it is a small live preview under the
+  goals card; opened, it takes the right side of the chat with a way straight
+  back.
+- **Work inside your apps.** Connect mail, calendar and Drive, chat, project
+  trackers, code hosts and more from the Apps marketplace. GitHub uses Qube's own
+  GitHub App, Telegram uses a bot you own, and everything else connects through
+  Composio. Sends and creates are double-checked and wait for your approval when
+  in doubt; read-only lookups don't.
+- **Let it remember and keep watch.** It remembers your preferences and projects
+  across restarts, learns reusable playbooks, and runs scheduled tasks and a
   periodic check-in while the app is open.
-- **Keep your secrets on your machine.** A Vault tab in Settings stores
-  payment cards, logins, API keys and contacts — encrypted at rest with a
-  per-install key, never synced or sent to any server.
-- **Control your whole computer when you ask.** An optional driver lets it
-  click and type in other desktop applications, with every mutating action
-  reviewed and confirmed with you when in doubt.
+- **Talk to it.** Replies can be read out loud, and the composer takes dictation.
+  Voice is a plain back-and-forth: nothing is attached to your messages.
+- **Hear about it when you are elsewhere.** Desktop notifications cover a
+  finished reply, a question and an approval request — and on systems that
+  support actions, an approval can be allowed or denied straight from the
+  notification.
+- **Keep your secrets on your machine.** Vault stores payment cards, logins and
+  contacts, encrypted at rest with a per-install key, never synced or sent to any
+  server.
 
 ## Quickstart
 
@@ -67,16 +90,15 @@ ever pay your AI provider.
    [Releases page](https://github.com/QwErTy-2117/Qube/releases) — Windows
    (`.exe`/`.msi`), macOS (`.dmg`/`.zip`), or Linux (`.deb`/`.rpm`) — and
    install it like any desktop app. No Node.js or terminal needed.
-2. **Open Qube** and follow onboarding: accept the terms, connect your AI
-   (ChatGPT sign-in or a provider key), and optionally connect apps.
+2. **Open Qube.** First run is a short full-screen flow: your name and the
+   terms, one provider to think with, then a look at the apps you can connect. A
+   five-label tour points out where everything lives afterwards.
 3. **Say what you want.** For example:
 
    > *“Research good first bikes for a 6-year-old under €150 and give me a short sourced comparison with three options.”*
 
-   Qube searches and reads pages on its own, shows its progress, and comes
-   back with a cited answer — no setup beyond choosing an AI. Once you connect
-   apps in Settings, you can also ask it to triage Gmail, post to Slack, file
-   GitHub issues and more.
+   Qube searches and reads pages on its own and comes back with a cited answer —
+   no setup beyond choosing an AI.
 
 **A couple of prerequisites worth knowing:** browser automation needs a
 Chromium-based browser installed (Chrome/Chromium, or Edge on Windows);
@@ -91,14 +113,14 @@ browse the same pages directly in [`docs/`](docs/README.md) on GitHub.
 
 **Start here**
 
-- [Getting started](docs/getting-started.md) — install, onboarding, first task
-- [Choose your AI](docs/ai-providers.md) — ChatGPT sign-in, API keys, local models
-- [Having conversations](docs/conversations.md) — goals, questions, attachments, history
+- [Getting started](docs/getting-started.md) — install, first run, first task
+- [Choose your AI](docs/ai-providers.md) — subscriptions, API keys, local models
+- [The conversation](docs/conversations.md) — one session, goals, questions, compaction
 
 **Guides**
 
 - [Files and the workspace](docs/files-workspace.md) · [Web research](docs/web-research.md) · [Browser automation](docs/browser.md) · [Computer use](docs/computer-use.md)
-- [Connected apps](docs/connectors.md) · [Memory and skills](docs/memory-and-skills.md) · [Automations](docs/automations.md) · [Vault](docs/vault.md)
+- [Apps](docs/connectors.md) · [Memory and skills](docs/memory-and-skills.md) · [Automations](docs/automations.md) · [Vault](docs/vault.md)
 - [Permissions and privacy](docs/permissions-privacy.md) · [Desktop app details](docs/desktop.md) · [Troubleshooting](docs/troubleshooting.md)
 
 **Power users and contributors**
@@ -140,9 +162,9 @@ freely; sends, outside-workspace access and computer control are checked
 against your request and confirmed with you when in doubt; deletes and other
 destructive actions are blocked unless you enable them. Actions inside the
 built-in browser and tools from MCP servers you add are not approval-gated, so
-be specific. Your data stays local and is sent to your chosen AI provider
-(and, for connected apps, through Composio) to fulfill your requests. See
-[Permissions and privacy](docs/permissions-privacy.md), the
+be specific. Your data stays local and is sent to your chosen AI provider (and,
+for connected apps, through Composio or the provider's own API) to fulfill your
+requests. See [Permissions and privacy](docs/permissions-privacy.md), the
 [Terms](TERMS.md) and [Privacy Policy](PRIVACY.md).
 
 ## License

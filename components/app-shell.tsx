@@ -1,21 +1,18 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Base } from "@/components/examples/base";
+import { MainChat } from "@/components/chat/main-chat";
+import { AppShell as Shell } from "@/components/shell/app-shell";
 
 /**
- * Persistent app shell: Base (thread UI, composer, panels) mounts ONCE per
- * full page load and survives / ↔ /chat/[id] client-side navigations.
- * Previously each page rendered its own <Base/>, so every send-driven URL
- * push unmounted the whole thread tree — making landing→chat exit
- * animations (and any cross-navigation UI continuity) impossible.
- * Page slots only contribute route effects (e.g. ChatRoute).
+ * Persistent app shell: the compact sidebar + the active page. The main
+ * conversation (thread UI, composer, browser dock) mounts once and survives
+ * / ↔ /chat/[id] client-side navigations; section pages (/goals,
+ * /scheduling, /apps, /vault, /settings) replace the chat area.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  return (
-    <main className="h-dvh overflow-hidden">
-      <Base />
-      {children}
-    </main>
-  );
+  const pathname = usePathname() || "/";
+  const isChatRoute = pathname === "/" || pathname.startsWith("/chat");
+  return <Shell>{isChatRoute ? <MainChat /> : children}</Shell>;
 }

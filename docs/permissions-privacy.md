@@ -170,7 +170,7 @@ yourself if you want a complete wipe.
   Qube. This cannot be undone.
 - Hard Reset does **not** delete anything held by outside services: apps you
   connected through Composio stay connected at Composio until you disconnect
-  them in **Settings → Connectors** (do this *before* a reset), and data
+  them on the **Apps** page (do this *before* a reset), and data
   already sent to your AI provider is governed by that provider.
 - Uninstalling the app leaves the data directory in place deliberately; use
   Hard Reset first or delete the data directory manually for a complete

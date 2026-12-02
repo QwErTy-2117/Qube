@@ -1,5 +1,5 @@
 import { providerStore } from "@/lib/agent/provider-store";
-import type { ProviderConfig } from "@/components/shared/settings-dialog";
+import type { ProviderConfig } from "@/components/shared/provider-registry";
 
 export async function POST(req: Request) {
   try {

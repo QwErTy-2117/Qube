@@ -47,16 +47,27 @@ ever pay your AI provider.
   short sourced answers with citations — and opens a watchable browser for
   forms, bookings and tracking, handing you control for logins and two-factor
   prompts.
-- **Work inside your apps.** Connect Gmail, Google Calendar and Drive, Slack,
-  GitHub, Notion, Linear, Jira, Trello, Asana, Airtable, HubSpot, Dropbox and
-  Canva with a normal sign-in window. Sends and creates are double-checked
-  and wait for your approval when in doubt; read-only lookups don't.
+- **Work inside your apps.** The Apps page connects first-party
+  integrations — GitHub (device-flow sign-in or token), Telegram (your own
+  bot) and WhatsApp (linked-device pairing) — plus Gmail, Google Calendar and
+  Drive, Slack, Notion, Linear, Jira, Trello, Asana, Airtable, HubSpot,
+  Dropbox and Canva with a normal sign-in window. Sends and creates are
+  double-checked and wait for your approval when in doubt; read-only lookups
+  don't.
+- **Set goals, watch them happen.** The Goals page is your to-do list of
+  outcomes: describe what you want achieved and Qube breaks it into tasks it
+  manages itself (with live progress inside each goal) — there is no separate
+  Tasks page anywhere in the app.
+- **Put it on a schedule.** The Scheduling page is a day / week / month
+  calendar of routines — a morning briefing, an hourly price check, a
+  one-shot reminder. Each routine runs as a background session on the clock
+  you chose and reports back through the conversation.
 - **Let it remember and repeat.** It remembers your preferences and projects
-  across chats, learns reusable playbooks, and can run scheduled tasks and a
-  periodic check-in while the app is open.
-- **Keep your secrets on your machine.** A Vault tab in Settings stores
-  payment cards, logins, API keys and contacts — encrypted at rest with a
-  per-install key, never synced or sent to any server.
+  across chats, learns reusable playbooks, and runs a periodic check-in while
+  the app is open.
+- **Keep your secrets on your machine.** The Vault section stores payment
+  cards, logins, API keys and contacts — encrypted at rest with a per-install
+  key, never synced or sent to any server.
 - **Control your whole computer when you ask.** An optional driver lets it
   click and type in other desktop applications, with every mutating action
   reviewed and confirmed with you when in doubt.
@@ -67,8 +78,9 @@ ever pay your AI provider.
    [Releases page](https://github.com/QwErTy-2117/Qube/releases) — Windows
    (`.exe`/`.msi`), macOS (`.dmg`/`.zip`), or Linux (`.deb`/`.rpm`) — and
    install it like any desktop app. No Node.js or terminal needed.
-2. **Open Qube** and follow onboarding: accept the terms, connect your AI
-   (ChatGPT sign-in or a provider key), and optionally connect apps.
+2. **Open Qube** and follow the full-screen onboarding: accept the terms,
+   connect your AI (ChatGPT sign-in or a provider key), optionally connect
+   apps — then take the short guided tour of the sidebar.
 3. **Say what you want.** For example:
 
    > *“Research good first bikes for a 6-year-old under €150 and give me a short sourced comparison with three options.”*

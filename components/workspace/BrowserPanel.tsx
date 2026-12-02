@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { XIcon, GlobeIcon, AlertTriangleIcon, RotateCwIcon, ArrowUpIcon, ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { XIcon, GlobeIcon, AlertTriangleIcon, RotateCwIcon, ArrowUpIcon, ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, MessagesSquareIcon } from "lucide-react";
 import { useWorkspaceStore } from "@/lib/workspace/store";
 import { mapToPage, type PageViewport } from "@/lib/browser/view-coords";
 import { createFrameQueue } from "@/lib/browser/frame-queue";
@@ -64,7 +64,7 @@ async function drawFrameToCanvas(canvas: HTMLCanvasElement | null, jpg: string):
 }
 
 /**
- * Browser side panel: the SAME live browser the agent drives, rendered as
+ * Agent browser view (expanded): the SAME live browser the agent drives, rendered as
  * its screencast pixels — one shared Chromium, one session, one truth.
  * (An earlier proxy-iframe view re-fetched pages server-side with throwaway
  * cookies, so the user saw a different cart/session than the agent. That
@@ -74,14 +74,12 @@ async function drawFrameToCanvas(canvas: HTMLCanvasElement | null, jpg: string):
  * closed automatically; only the X button (or app shutdown) ends the
  * session. A Retry control recovers a wedged browser.
  */
-export function BrowserPanel() {
+export function AgentBrowserView() {
   const open = useWorkspaceStore((s) => s.open);
   const artifact = useWorkspaceStore((s) => s.artifact);
-  const width = useWorkspaceStore((s) => s.width);
   const closeWorkspace = useWorkspaceStore((s) => s.closeWorkspace);
-  const setWidth = useWorkspaceStore((s) => s.setWidth);
+  const setBrowserExpanded = useWorkspaceStore((s) => (s as any).setBrowserExpanded as (v: boolean) => void);
   const reduceMotion = useReducedMotion();
-  const dragRef = useRef<{ startX: number; startW: number } | null>(null);
   const [hasFrame, setHasFrame] = useState(false);
   const [liveUrl, setLiveUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -126,34 +124,6 @@ export function BrowserPanel() {
       }
     }
   };
-
-  const onDrag = useCallback((e: MouseEvent) => {
-    const d = dragRef.current;
-    if (!d) return;
-    setWidth(d.startW + (d.startX - e.clientX));
-  }, [setWidth]);
-
-  const endDrag = useCallback(() => {
-    dragRef.current = null;
-    document.removeEventListener("mousemove", onDrag);
-    document.removeEventListener("mouseup", endDrag);
-    document.body.style.cursor = "";
-    document.body.style.userSelect = "";
-  }, [onDrag]);
-
-  const startDrag = useCallback((e: React.MouseEvent) => {
-    e.preventDefault();
-    dragRef.current = { startX: e.clientX, startW: useWorkspaceStore.getState().width };
-    document.addEventListener("mousemove", onDrag);
-    document.addEventListener("mouseup", endDrag);
-    document.body.style.cursor = "ew-resize";
-    document.body.style.userSelect = "none";
-  }, [onDrag, endDrag]);
-
-  useEffect(() => () => {
-    document.removeEventListener("mousemove", onDrag);
-    document.removeEventListener("mouseup", endDrag);
-  }, [onDrag, endDrag]);
 
   useEffect(() => {
     const queue = createFrameQueue<string>((jpg) => drawFrameToCanvas(canvasRef.current, jpg));
@@ -472,22 +442,46 @@ export function BrowserPanel() {
     };
   }, [show, hasFrame]);
 
+  // Agent-state header: what the browser is doing right now.
+  const working = navigating;
   return (
     <AnimatePresence initial={false}>
       {show && (
-        <motion.aside
-          key="browser-panel"
-          initial={{ opacity: 0, x: reduceMotion ? 0 : 48 }}
+        <motion.div
+          key="agent-browser-view"
+          initial={{ opacity: 0, x: reduceMotion ? 0 : 24 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: reduceMotion ? 0 : 48 }}
+          exit={{ opacity: 0, x: reduceMotion ? 0 : 24 }}
           transition={{ duration: dur, ease: "easeOut" }}
-          style={{ width }}
-          className="relative flex h-full shrink-0 flex-col overflow-hidden rounded-2xl border border-border/70 bg-background shadow-[0_8px_32px_-12px_rgba(0,0,0,0.18)]"
+          className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--openbot-radius-xl)] border border-[var(--qube-border)] bg-[var(--qube-canvas)]"
         >
-          {/* Resizer */}
-          <div onMouseDown={startDrag} role="separator" aria-orientation="vertical" aria-label="Resize browser panel"
-            className="absolute top-0 bottom-0 left-0 z-20 w-2 cursor-ew-resize touch-none">
-            <div className="mx-auto mt-[45%] h-10 w-1 rounded-full bg-border/70 opacity-0 transition hover:opacity-100" />
+          {/* Expanded header: agent state + Back to chat (top right) */}
+          <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--qube-border)] px-3">
+            <GlobeIcon className="size-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground">Agent browser</span>
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {working ? (
+                <>
+                  <span className="typing-dots"><span /><span /><span /></span>
+                  <span>the agent is browsing</span>
+                </>
+              ) : hasFrame ? (
+                <span className="inline-flex items-center gap-1">
+                  <CheckCircleIcon className="size-3.5 text-[var(--qube-success)]" />
+                  I'm done
+                </span>
+              ) : null}
+            </span>
+            <span className="flex-1" />
+            <button
+              onClick={() => setBrowserExpanded(false)}
+              aria-label="Back to chat"
+              title="Back to chat"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--qube-border-strong)] bg-[var(--qube-control)] px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-[var(--qube-control-hover)]"
+            >
+              <MessagesSquareIcon className="size-3.5" />
+              Back to chat
+            </button>
           </div>
 
           {/* Live view — the shared browser's own pixels. What you see is
@@ -629,7 +623,7 @@ export function BrowserPanel() {
               <XIcon className="size-4" />
             </button>
           </div>
-        </motion.aside>
+        </motion.div>
       )}
     </AnimatePresence>
   );

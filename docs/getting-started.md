@@ -48,7 +48,8 @@ install Node.js just to use Qube. (You only need Node when
 
 ## Finish onboarding
 
-The first launch walks through five short screens:
+Onboarding opens full-screen (not as a popup) and walks through five short
+steps:
 
 1. **Welcome** — what Qube is.
 2. **Terms and privacy** — read and accept the
@@ -57,8 +58,9 @@ The first launch walks through five short screens:
    key from another provider, or point at a local model, then pick a default
    model. This is the only mandatory configuration step.
 4. **Your tools** — optionally connect apps like Gmail or Google Drive. You
-   can skip this and connect any app later in **Settings → Connectors**.
-5. **Qube is ready** — Qube opens the chat.
+   can skip this and connect any app later on the **Apps** page.
+5. **Qube is ready** — a short guided tour then walks you through the sidebar
+   with quick labels: Main Chat, Apps, Scheduling, Goals, Vault and Settings.
 
 Nothing here is permanent: providers, connectors and preferences can all be
 changed later in **Settings**. Everything Qube stores — chats, memory,
@@ -116,11 +118,10 @@ sent anywhere without you.
 
 ## Next steps
 
-- Connect your apps in **Settings → Connectors** — see
-  [Connected apps](./connectors.md).
+- Connect your apps on the **Apps** page — see [Apps](./connectors.md).
 - Learn how chat history and memory work — see
   [Memory and skills](./memory-and-skills.md).
-- Set up a recurring task such as an inbox triage every morning — see
-  [Automations](./automations.md).
+- Set up a routine such as an inbox triage every morning on the
+  **Scheduling** page — see [Scheduling and automations](./automations.md).
 - If something does not work as expected, start with
   [Troubleshooting](./troubleshooting.md).

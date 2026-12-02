@@ -11,7 +11,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Loader2Icon, CheckIcon } from "lucide-react";
-import type { ProviderConfig } from "@/components/shared/settings-dialog";
+import type { ProviderConfig } from "@/components/shared/provider-registry";
 import { detectModelIcon, renderLobeIcon } from "@/lib/provider-icons";
 import { detectModelImageSupport } from "@/lib/agent/vision-support";
 import { detectModelThinkingSupport } from "@/lib/agent/thinking-support";

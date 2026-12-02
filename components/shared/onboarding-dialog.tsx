@@ -30,7 +30,7 @@ import {
   type ProviderConfig,
   renderLobeIcon,
   detectModelIcon,
-} from "./settings-dialog";
+} from "@/components/shared/provider-registry";
 import { detectModelImageSupport } from "@/lib/agent/vision-support";
 import { detectModelThinkingSupport } from "@/lib/agent/thinking-support";
 import { ConnectorBrandIcon } from "@/components/shared/connector-brand-icon";
@@ -42,6 +42,9 @@ import {
 } from "@/lib/connectors/connectors-cache";
 import { ChatGPTOnboardingSection } from "@/components/chatgpt/chatgpt-onboarding";
 import { TermsPrivacyContent } from "./terms-content";
+import { Mascot2D } from "@/components/chat/mascot/Mascot2D";
+import { emitMascot } from "@/components/chat/mascot/mascot-bus";
+import { GuidedTour, startGuidedTour } from "@/components/onboarding/guided-tour";
 
 function getInstanceId(): string {
   // Shared per-install UUID (created synchronously on first use) — never the
@@ -425,14 +428,9 @@ export function OnboardingModal() {
     handleSaveProfile();
     localStorage.setItem("qube-onboarding-completed", "true");
     localStorage.setItem("qube-terms-accepted", "true");
-    // Fresh users start with a compressed sidebar.
-    try {
-      localStorage.setItem("qube-sidebar-expanded", "0");
-    } catch {}
-    try {
-      window.dispatchEvent(new CustomEvent("qube-sidebar-expanded-changed", { detail: false }));
-    } catch {}
     setOpen(false);
+    // Post-onboarding: the guided tour (blue labels + jumping mascot).
+    setTimeout(() => startGuidedTour(), 350);
   };
 
   const handleNext = () => {
@@ -537,8 +535,8 @@ export function OnboardingModal() {
         <DialogContent
           showCloseButton={false}
           onInteractOutside={(e) => e.preventDefault()}
-          className="sm:max-w-4xl max-w-4xl w-full p-0 flex flex-col rounded-3xl border border-border bg-background shadow-2xl overflow-hidden"
-          style={{ height: "min(620px, 90vh)" }}
+          className="max-w-none w-[100vw] max-w-[100vw] h-[100dvh] rounded-none border-0 p-0 flex flex-col bg-[var(--qube-canvas)] overflow-hidden translate-y-0 top-0 left-0"
+          style={{ height: "100dvh" }}
         >
           <div className="grid grid-cols-1 md:grid-cols-12 h-full w-full overflow-hidden relative">
             {/* Left Section */}
@@ -557,6 +555,9 @@ export function OnboardingModal() {
                   {/* Stage 1: Welcome */}
                   {stage === 1 && (
                     <div className="flex flex-col h-full space-y-4">
+                      <div className="flex justify-center pb-1">
+                        <Mascot2D size={96} mood="idle" onClick={() => emitMascot("giggle")} />
+                      </div>
                       <h2 className="text-2xl font-bold tracking-tight text-foreground">
                         Qube welcomes you
                       </h2>
@@ -850,9 +851,8 @@ export function OnboardingModal() {
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         transition={{ type: "spring", stiffness: 200, damping: 15 }}
-                        className="size-20 rounded-full bg-emerald-500/15 flex items-center justify-center"
                       >
-                        <CheckIcon className="size-10 text-emerald-500" />
+                        <Mascot2D size={96} mood="responded" />
                       </motion.div>
                       <div className="text-center space-y-1">
                         <h2 className="text-2xl font-bold tracking-tight text-foreground">

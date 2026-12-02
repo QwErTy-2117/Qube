@@ -23,10 +23,10 @@ viewer, and are also published as a searchable website at
 | [Web research](./web-research.md) | Sourced answers, reading links, research briefs |
 | [Browser automation](./browser.md) | The watchable browser window, logins and two-factor prompts, Chrome requirements |
 | [Computer use](./computer-use.md) | Letting Qube click and type in your other desktop apps (optional setup) |
-| [Connected apps (connectors)](./connectors.md) | Gmail, Drive, Calendar, Slack, GitHub, Notion and more, with approval rules |
+| [Apps](./connectors.md) | First-party GitHub, Telegram and WhatsApp, plus Gmail, Drive, Calendar, Slack, Notion and more, with approval rules |
 | [Memory and skills](./memory-and-skills.md) | What Qube remembers across chats, past conversations, reusable playbooks |
 | [Vault](./vault.md) | The Settings tab that stores your cards, logins, API keys and contacts, encrypted at rest |
-| [Automations](./automations.md) | Scheduled tasks, the periodic check-in, and what runs while you're away |
+| [Scheduling and automations](./automations.md) | Routines on the calendar, the periodic check-in, and what runs while you're away |
 
 ## Settings, safety, and power users
 

@@ -1,7 +1,7 @@
 # Architecture
 
 This page explains how Qube is put together, for contributors who want to
-change the code. It describes the repository as of version `0.0.118`. For
+change the code. It describes the repository as of version `0.0.131` (post-redesign). For
 setup, tests and contribution rules, see
 [Development and architecture](./development.md).
 
@@ -47,14 +47,17 @@ When running from source (`npm run dev`), the same Next.js app runs on
 
 | Path | What lives there |
 | --- | --- |
-| `app/` | Next.js App Router. `page.tsx` (home), `chat/[id]` (a conversation), `connectors/callback` (OAuth return screen), and 55 API route handlers under `app/api/` grouped by area: `chat`, `settings`, `providers`, `chatgpt`, `connectors`, `scheduler`, `browser`, `files`, `external-files`, `workspace`, `memory`, `skills`, `mcp`, `permission(s)`, `ask-user`, `threads`, `usage`, `legal`, `reset`, `setup`, `proactivity`, `observability`, `durable`. `app/pptx-test` is a development test page. |
-| `components/` | React UI. `components/examples/base.tsx` is the main chat surface; `components/assistant-ui/` holds the thread, composer, model picker and tool-activity cards; `components/shared/` holds dialogs such as Settings and onboarding. |
+| `app/` | Next.js App Router. `page.tsx` (main chat), `chat/[id]` (a conversation), plus dedicated section pages: `goals`, `scheduling`, `apps`, `vault`, `settings`, `providers`. `connectors/callback` (OAuth return screen) and API route handlers under `app/api/` grouped by area: `chat`, `settings`, `providers`, `chatgpt`, `connectors`, `scheduler`, `routines`, `github`, `telegram`, `whatsapp`, `goals`, `events`, `browser`, `files`, `external-files`, `workspace`, `memory`, `skills`, `mcp`, `permission(s)`, `ask-user`, `threads`, `usage`, `legal`, `reset`, `setup`, `proactivity`, `observability`, `durable`. |
+| `components/` | React UI. `components/chat/main-chat.tsx` is the main chat surface (with the 2D mascot in `chat/mascot/`); `components/assistant-ui/` holds the composer, model picker and tool-activity cards; `components/shell/` is the permanently compact sidebar and page headers; `components/goals/`, `components/scheduling/`, `components/apps/`, `components/settings/`, `components/providers/` are the section pages; `components/shared/` holds shared dialogs such as onboarding. |
 | `lib/pi/` | The agent harness: model clients, system prompt, tool registry, subagents, MCP loading, compaction, execution limits, background task runner. |
 | `lib/agent/` | Shared agent helpers: completion verifier, execution ledger, checkpoints, session usage, capability detection, SSRF guard. |
 | `lib/permissions/`, `lib/middleware/` | Permission policy and classification, the approval/self-review middleware, workspace resolution, allowed directories. |
-| `lib/scheduler/` | Tick loop, task store, heartbeat, discovery sweep, announcements, AI task drafts. |
+| `lib/scheduler/` | Tick loop, task store, heartbeat, discovery sweep, announcements, AI task drafts, and the routines store/executor (`routines.ts`) behind the Scheduling page. |
+| `lib/scheduling/` | Routine schedule types, next-run/materialization math, and calendar date helpers (React port of OpenBot's routine calendar contract). |
+| `lib/goals/`, `lib/agent/session-events.ts` | Goal store (v2) and the session event feed — goals are user-facing, their tasks are agent-managed, and background sessions report through events. |
 | `lib/memory/`, `lib/skills/`, `lib/learning/`, `lib/proactivity/` | Long-term memory, skills and marketplace, skill learning, proactive suggestions. |
-| `lib/connectors/` | Composio client, curated toolkit map, logos, key storage. |
+| `lib/connectors/` | Composio client, curated toolkit map, logos, key storage. GitHub is **not** a Composio connector — it is first-party. |
+| `lib/apps/` | First-party integrations (GitHub device flow/PAT, Telegram bot tokens, WhatsApp bridge state) stored locally under `.memory/integrations.json`. |
 | `lib/browser/`, `lib/computer-use/` | Managed Chromium (launch, CDP screencast, built-in browser MCP service) and the OS-level computer-use pipeline. |
 | `lib/chat/`, `lib/workspace/`, `lib/artifact/` | Thread storage and attachments; spreadsheet/presentation helpers for the viewers; artifact sanitizing. |
 | `lib/chatgpt/` | ChatGPT sign-in support (Codex client version lookup). |
@@ -151,14 +154,25 @@ flowchart TD
 ## Background work
 
 `instrumentation.ts` calls `ensureSchedulerStarted()` when the Node server
-boots. The scheduler ticks every 60 seconds, runs due scheduled tasks through
-`lib/pi/task-runner.ts`, and runs the heartbeat (every 30 minutes by default)
-whose deterministic sweep in `lib/scheduler/discovery.ts` decides whether a
-model call is needed at all. Missed runs are caught up once on start.
-Background runs are limited to 12 (heartbeat) or 20 (scheduled) steps per
-round, three rounds and a three-minute timeout, and fall back from a ChatGPT
-sign-in model to the first enabled API-key model. Results are delivered as
-announcements in the next chat (`lib/scheduler/announcements.ts`).
+boots. The scheduler ticks every 60 seconds, runs due scheduled tasks and
+routines through `lib/pi/task-runner.ts` (routines via
+`lib/scheduler/routines.ts`, which also materializes future occurrences for
+the calendar), and runs the heartbeat (every 30 minutes by default) whose
+deterministic sweep in `lib/scheduler/discovery.ts` decides whether a model
+call is needed at all. Missed runs are caught up once on start. Background
+runs are limited to 12 (heartbeat) or 20 (scheduled) steps per round, three
+rounds and a three-minute timeout, and fall back from a ChatGPT sign-in model
+to the first enabled API-key model. Results are delivered through the session
+event feed (`lib/agent/session-events.ts`, rendered in the chat by
+`components/chat/session-events-view.tsx` and surfaced as OS notifications by
+`components/notifications/notification-manager.tsx`).
+
+**Session architecture.** The main session is the only surface that talks to
+the user: one continuous conversation in the main chat, including the results
+of background work. Secondary sessions (goal tasks, routines, scheduled tasks,
+heartbeat) are invisible headless runs — they never respond directly and
+report back through the event feed / announcements. Background work never
+blocks the chat.
 
 ## Where state lives
 

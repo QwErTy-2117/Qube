@@ -225,6 +225,94 @@ export function createPiTools(threadId: string, opts?: PiToolsOptions) {
     });
   }
 
+  // Goals — the user-facing outcome model. The main session owns goals:
+  // it records outcomes the user asked for (from chat) and reports on their
+  // progress. Task breakdown + execution happen in secondary sessions
+  // (lib/agent/goal-runner.ts); the main agent never runs goal work inline.
+  extraTools.create_goal = tool({
+    description:
+      "Record a goal — an outcome the user wants achieved — and start working on it in the background. " +
+      "Use whenever the user expresses something they want done that goes beyond this reply (e.g. \"set up my portfolio site\", \"find me a new laptop\", \"organize my taxes\"). " +
+      "Qube automatically breaks the goal into tasks and executes them in secondary sessions; you stay responsive and mention progress when it matters. " +
+      "Do NOT create goals for quick answers you can give immediately. Duplicate goals are deduped automatically.",
+    inputSchema: z.object({
+      title: z.string().describe("The outcome in the user's words, e.g. 'Launch the personal portfolio site'"),
+      doneCriteria: z.string().optional().describe("Optional one-line definition of what 'done' looks like"),
+    }),
+    execute: async ({ title, doneCriteria }: { title: string; doneCriteria?: string }) => {
+      try {
+        const { createGoalAndRun } = await import("@/lib/agent/goal-runner");
+        const { goalId, created } = await createGoalAndRun({
+          title,
+          doneCriteria,
+          source: "chat",
+          threadId,
+        });
+        return created
+          ? `Goal recorded (id=${goalId}). A secondary session will plan tasks and work through them in the background.`
+          : `This goal is already tracked (id=${goalId}); it continues in the background.`;
+      } catch (e: any) {
+        return `Error: ${e?.message || String(e)}`;
+      }
+    },
+  });
+
+  extraTools.update_goal = tool({
+    description:
+      "Update a goal's status. Use when a goal needs user input (status='awaiting_input') or should be closed (status='completed' or 'dropped'). " +
+      "Statuses: active (working in background), awaiting_input (blocked on the user), completed, dropped.",
+    inputSchema: z.object({
+      goalId: z.string().describe("Goal id from the goals brief or create_goal"),
+      status: z.enum(["active", "awaiting_input", "completed", "dropped"]),
+      note: z.string().optional().describe("Optional progress note stored on the record"),
+    }),
+    execute: async ({ goalId, status, note }: { goalId: string; status: string; note?: string }) => {
+      try {
+        const { updateGoalStatus } = await import("@/lib/goals/goals");
+        const g = await updateGoalStatus(goalId, status as never);
+        if (!g) return `Error: goal ${goalId} not found.`;
+        if (status === "awaiting_input") {
+          const { appendEvent } = await import("@/lib/agent/session-events");
+          await appendEvent({ kind: "goal_awaiting_input", title: `Needs your input: ${g.title}`, detail: note, goalId });
+        }
+        return `Goal ${goalId} → ${status}.`;
+      } catch (e: any) {
+        return `Error: ${e?.message || String(e)}`;
+      }
+    },
+  });
+
+  // delegate — hand side work to a secondary session instead of doing it
+  // inline, so the main conversation never blocks on unrelated work.
+  extraTools.delegate = tool({
+    description:
+      "Delegate side work to a secondary session (invisible background worker). Use for anything not directly needed for THIS reply: research, preparation, monitoring, follow-ups. " +
+      "The session runs detached with tools (web, files, commands — external side effects are prepared, not executed) and posts its result to the background event feed; mention it in a later turn when relevant. " +
+      "Do not delegate the core of what the user just asked unless it is long-running.",
+    inputSchema: z.object({
+      purpose: z.string().describe("Short label, e.g. 'Compare laptop prices'"),
+      instructions: z.string().describe("Fully self-contained instructions (context, paths, expected output) — the session sees no chat history"),
+      runCommands: z.boolean().optional().describe("Allow running shell commands (default false)"),
+      announce: z.boolean().optional().describe("Post the result to the background feed (default true)"),
+    }),
+    execute: async ({ purpose, instructions, runCommands, announce }: { purpose: string; instructions: string; runCommands?: boolean; announce?: boolean }) => {
+      try {
+        const { spawnSecondarySession } = await import("@/lib/agent/secondary-sessions");
+        const { sessionId } = spawnSecondarySession({
+          origin: "delegate",
+          purpose,
+          instructions,
+          threadId,
+          permissions: { runCommands: runCommands === true, webAccess: true },
+          announce: announce !== false,
+        });
+        return `Delegated to secondary session ${sessionId}. It works in the background; results arrive via the event feed.`;
+      } catch (e: any) {
+        return `Error: ${e?.message || String(e)}`;
+      }
+    },
+  });
+
   // Scratchpad — per-thread markdown file for multi-step state (agent decides when to use).
   const scratchId = opts?.threadIdForScratchpad || threadId;
   extraTools.read_scratchpad = tool({

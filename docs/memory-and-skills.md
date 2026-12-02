@@ -58,7 +58,7 @@ local-first, with no separate cloud account.
 
 Every conversation is saved locally with an automatic title (which you can
 rename), a transcript and, for longer threads, compaction checkpoints. Use
-**Search chats** in the sidebar (`⌘K`/`Ctrl+K`) to find anything you've
+**Search chats** (`⌘K`/`Ctrl+K`) to find anything you've
 discussed. Full history stays on disk even when the model's working context
 has been compacted — see [Having conversations](./conversations.md#long-conversations-automatic-compaction).
 

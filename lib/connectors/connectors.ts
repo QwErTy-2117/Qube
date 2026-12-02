@@ -76,19 +76,8 @@ export const CONNECTORS: ConnectorDef[] = [
     brandColor: "#4A154B",
     website: "https://slack.com",
   },
-  {
-    id: "github",
-    name: "GitHub",
-    description: "Code hosting and collaboration",
-    endpoint: "https://api.githubcopilot.com/mcp/",
-    authType: "oauth",
-    clientId: "",
-    clientSecret: "",
-    scopes: ["repo", "read:user"],
-    icon: "github",
-    brandColor: "currentColor",
-    website: "https://github.com",
-  },
+  // GitHub is a first-party integration (components/apps/github-panel.tsx,
+  // OpenBot device-flow/PAT implementation) — never exposed through Composio.
   {
     id: "google",
     name: "Google Workspace",

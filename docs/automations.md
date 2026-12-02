@@ -1,42 +1,49 @@
 # Automations
 
 Qube can do things without you asking twice. There are two complementary
-mechanisms: **scheduled tasks** for exact-timing work, and a periodic
-**check-in** that quietly watches for things worth telling you. Both run
-inside Qube itself, so they only execute while the app is open and running.
+mechanisms: **routines** on the Scheduling page for exact-timing work, and a
+periodic **check-in** that quietly watches for things worth telling you. Both
+run inside Qube itself as background sessions, so they only execute while the
+app is open and running — and neither ever interrupts your conversation.
 
-## Scheduled tasks
+## Routines
 
-A scheduled task runs your instructions on a recurring schedule or once at a
-future time. Create one by simply asking — *“every weekday at 8, summarize my
-unread Gmail”*, *“remind me to submit expenses on the 25th”*, *“check this
-page every hour and tell me if the price drops”* — or manage them manually in
-**Settings → Tasks**, where the lower calendar shows every scheduled task.
-Click any day to create one there, click a task to edit it, and drag a block
-to reschedule it.
+A **routine** runs your instructions on a recurring schedule or once at a
+future time. Create one by simply asking — *"every weekday at 8, summarize my
+unread Gmail"*, *"remind me to submit expenses on the 25th"*, *"check this
+page every hour and tell me if the price drops"* — or manage them on the
+**Scheduling** page in the sidebar, which is completely independent of Goals.
+It shows a day / week / month calendar of every routine run, with an
+**Upcoming** list on the right. Click a day (or right-click it) to create a
+routine in that slot, click a run to edit, pause or delete the routine, and
+use **New routine** for a slot of your choice. Every routine runs as a
+background session and reports its result back through the session events
+feed — it never talks to you directly.
 
-### Reminders (non-scheduled tasks)
+Scheduling is separate from Goals: goals describe *what* outcome you want;
+routines decide *when* Qube should work on something on a clock.
 
-The upper board in **Settings → Tasks** holds reminders for the check-in.
-They have no clock: every enabled reminder is handed to the heartbeat, which
-does the work with the task's own permissions and marks the card **Done** once
-it has executed. Instructions should say both what to do and where/how to do
-it. New reminders need only a title and instructions; leave the title blank and
-Qube generates one. The input bar below the board drafts a reminder from plain
-language, and the same bar inside the task dialog edits an existing one.
+### Reminders (non-scheduled work)
+
+Reminders for the check-in are managed by the agent. Every enabled reminder
+is handed to the heartbeat, which does the work with the task's own
+permissions and marks it **Done** once it has executed. Instructions should
+say both what to do and where/how to do it. You can create reminders by
+simply telling Qube in chat — *"remind me to submit expenses"* — and the
+check-in keeps the list tidy itself: it merges near-duplicates, sharpens vague
+wording, and moves genuinely time-based items into a configured routine.
 
 ### Supported schedules
 
-- **Intervals** — every N minutes (the UI offers hourly, daily, weekly and
-  monthly presets).
+- **Intervals** — every N minutes or hours.
+- **Hourly** — at a fixed minute past the hour.
 - **Daily at a time** — choose an hour and minute.
 - **Weekly patterns** — choose weekdays (for example every Friday).
 - **Monthly** — a given day of the month.
 - **One-shot** — run once at a future date and time.
 
-Every task also carries a colour and a block length. In the calendar you can
-drag a task to another day or time and resize it to change how long its block
-lasts; both are saved immediately.
+Each routine carries the schedule summary, so you always see exactly when it
+fires next — in the calendar cells and in the **Upcoming** list.
 
 Qube only creates a schedule when your request clearly implies one (“every…”,
 “remind me…”, “keep an eye…”, “tell me when…”, “monitor…”). A one-off
@@ -100,7 +107,7 @@ When nothing useful can be carried forward, the check-in stays silent (no model
 call, no notification) and simply records a quiet tick. To change its interval,
 rewrite its instructions, or switch it off, ask Qube (for example “check in
 every two hours” or “pause the heartbeat”); its findings appear as rows in the
-to-do section of **Settings → Tasks**. It cannot be deleted, only switched
+ Goals page. It cannot be deleted, only switched
 off.
 
 ```mermaid

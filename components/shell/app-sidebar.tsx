@@ -23,6 +23,7 @@ import { useEffect, useState, type FC } from "react";
 import { Mascot2D } from "@/components/chat/mascot/Mascot2D";
 import { emitMascot } from "@/components/chat/mascot/mascot-bus";
 import { OnboardingModal } from "@/components/shared/onboarding-dialog";
+import { GuidedTour } from "@/components/onboarding/guided-tour";
 import { unreadEvents } from "@/lib/agent/session-events-client";
 import { AppsNavIcon, GoalsNavIcon, SchedulingNavIcon, SettingsNavIcon, VaultNavIcon } from "./nav-icons";
 import { cn } from "@/lib/utils";
@@ -90,10 +91,12 @@ export const AppSidebar: FC = () => {
       data-tauri-no-drag-region
     >
       <OnboardingModal />
+      <GuidedTour />
       <nav className="flex min-h-0 flex-1 flex-col items-center gap-1 px-[6px] pt-2">
         {/* Main Chat — the Qube mascot itself is the icon */}
         <Link
           href="/"
+          data-tour="chat"
           className={cn(ROW, isActive("/") ? ROW_ACTIVE : ROW_IDLE)}
           onClick={() => emitMascot("jump")}
           aria-label="Main Chat"
@@ -112,7 +115,7 @@ export const AppSidebar: FC = () => {
           const active = isActive(item.href);
           const Icon = item.icon;
           return (
-            <Link key={item.href} href={item.href} className={cn(ROW, active ? ROW_ACTIVE : ROW_IDLE)} aria-label={item.label}>
+            <Link key={item.href} href={item.href} data-tour={item.label.toLowerCase()} className={cn(ROW, active ? ROW_ACTIVE : ROW_IDLE)} aria-label={item.label}>
               <Icon active={active} />
               <RailTooltip label={item.label} />
             </Link>
@@ -125,6 +128,7 @@ export const AppSidebar: FC = () => {
         <div className="mb-2 h-px w-6 bg-[var(--qube-border)]" aria-hidden />
         <Link
           href="/settings"
+          data-tour="settings"
           className={cn(ROW, isActive("/settings") ? ROW_ACTIVE : ROW_IDLE)}
           aria-label="Settings"
         >

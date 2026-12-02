@@ -166,7 +166,7 @@ directory. See [Files and the workspace](./files-workspace.md#where-files-live).
 
 ### No connector tools appear / “connect it in Settings”
 
-The app isn't connected. Open **Settings → Connectors**, connect it through
+The app isn't connected. Open **Apps**, connect it through
 the browser sign-in, and make sure it shows as connected before retrying.
 
 ### Source build: connector connection fails immediately

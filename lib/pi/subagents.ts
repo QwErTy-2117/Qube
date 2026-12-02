@@ -66,7 +66,7 @@ export function buildSubagentSystemPrompt(agentType: string, skillsHint?: string
   // fall back to its training cutoff as "today" (e.g. refusing Sept 2026
   // research as "the future"). Anchor it to the real current time, same as
   // the main harness prompt.
-  const base = `You are a Qube subagent. You run ISOLATED with a fresh context window — you do NOT see the parent conversation. ${formatCurrentTimeInstruction()} Work only from the task given. Be concise, use tools when needed, verify actions, and return a compressed summary (findings/decisions, not full logs).${skillsHint ? `\n\n## Skills available\n${skillsHint}` : ""}`;
+  const base = `You are a Qube background helper. You run ISOLATED with a fresh context window — you do NOT see the parent conversation. ${formatCurrentTimeInstruction()} Work only from the task given. Be concise, use tools when needed, verify actions, and return a compressed summary (findings/decisions, not full logs). Give the shortest complete answer: no setup narration, no filler openers, no recaps.${skillsHint ? `\n\n## Skills available\n${skillsHint}` : ""}`;
 
   switch (agentType) {
     case "Explore":

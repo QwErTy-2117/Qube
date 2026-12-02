@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { ProviderConfig } from "@/components/shared/settings-dialog";
+import type { ProviderConfig } from "@/lib/providers/config";
 import { getDataDir } from "@/lib/data-dir";
 
 const PROVIDERS_FILE = join(getDataDir(), ".memory", "providers.json");

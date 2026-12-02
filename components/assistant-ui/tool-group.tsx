@@ -116,7 +116,7 @@ function ToolGroupTrigger({
     <CollapsibleTrigger
       data-slot="tool-group-trigger"
       className={cn(
-        "aui-tool-group-trigger group/trigger flex w-full origin-left items-center gap-2 py-1 text-left text-[15px] leading-relaxed transition-[color] active:scale-[0.998]",
+        "aui-tool-group-trigger group/trigger flex w-full origin-left items-center gap-2 py-1 text-left text-sm leading-5 transition-[color] active:scale-[0.998]",
         "text-foreground hover:text-foreground",
         className,
       )}
@@ -136,18 +136,14 @@ function ToolGroupTrigger({
         )}
         <span
           data-slot="tool-group-trigger-label-text"
-          className="relative inline-block shrink-0 font-medium tracking-[-0.01em] text-foreground/90"
+          className={cn(
+            "relative inline-block shrink-0 font-medium tracking-[-0.01em]",
+            active
+              ? "shimmer text-foreground/90 motion-reduce:animate-none"
+              : "text-foreground/90",
+          )}
         >
-          <span>{displayLabel}</span>
-          {active ? (
-            <span
-              aria-hidden
-              data-slot="tool-group-trigger-shimmer"
-              className="shimmer pointer-events-none absolute inset-0 motion-reduce:animate-none"
-            >
-              {displayLabel}
-            </span>
-          ) : null}
+          {displayLabel}
         </span>
         {customDetail ? (
           <span className="min-w-0 truncate font-normal text-muted-foreground">
@@ -167,6 +163,42 @@ function ToolGroupTrigger({
         )}
       />
     </CollapsibleTrigger>
+  );
+}
+
+/**
+ * Compressed-view thinking preview: while the group is collapsed it shows
+ * the tail of the latest reasoning part, clipped to three lines, with a
+ * shade fading it into the header above.
+ */
+function ToolGroupThinkingPreview({
+  text,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { text: string }) {
+  const preview = text.trim();
+  if (!preview) return null;
+
+  return (
+    <div
+      data-slot="tool-group-thinking-preview"
+      className={cn(
+        "aui-tool-group-thinking-preview relative ml-5 mt-0.5 overflow-hidden",
+        "group-data-[state=open]/tool-group-root:hidden",
+        className,
+      )}
+      {...props}
+    >
+      <div className="flex max-h-[3.75rem] items-end overflow-hidden">
+        <div className="whitespace-pre-wrap break-words text-[13px] leading-5 text-muted-foreground/70">
+          {preview}
+        </div>
+      </div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-3.5 bg-gradient-to-b from-background to-transparent"
+      />
+    </div>
   );
 }
 
@@ -216,6 +248,7 @@ type ToolGroupComponent = FC<
   Root: typeof ToolGroupRoot;
   Trigger: typeof ToolGroupTrigger;
   Content: typeof ToolGroupContent;
+  ThinkingPreview: typeof ToolGroupThinkingPreview;
 };
 
 const ToolGroupImpl: FC<
@@ -243,11 +276,13 @@ ToolGroup.displayName = "ToolGroup";
 ToolGroup.Root = ToolGroupRoot;
 ToolGroup.Trigger = ToolGroupTrigger;
 ToolGroup.Content = ToolGroupContent;
+ToolGroup.ThinkingPreview = ToolGroupThinkingPreview;
 
 export {
   ToolGroup,
   ToolGroupRoot,
   ToolGroupTrigger,
   ToolGroupContent,
+  ToolGroupThinkingPreview,
   toolGroupVariants,
 };

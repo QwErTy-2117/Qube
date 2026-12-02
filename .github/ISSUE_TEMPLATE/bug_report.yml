@@ -1,0 +1,168 @@
+name: Bug report
+description: Report a problem that you can reproduce in Qube.
+title: "[Bug]: "
+labels: [bug, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Complete all required fields: reports without enough data to reproduce the problem get closed.
+
+        Do not include credentials, private files, conversation contents, or real card and vault data. Report vulnerabilities privately (do not open a public issue).
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Where does the problem occur?
+      options:
+        - Windows
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-source
+    attributes:
+      label: Installation source
+      options:
+        - Release download from GitHub
+        - In-app update
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Qube version
+      description: "Desktop: Settings → About. From source: the commit SHA."
+      placeholder: 0.0.130
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and hardware
+      description: The operating system version and the processor architecture.
+      placeholder: Fedora 43, x86_64
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Conversations and messages
+        - Providers and models
+        - Browser automation
+        - Computer use
+        - Connectors and MCP tools
+        - Skills
+        - Memory
+        - Vault
+        - Tasks and automations
+        - Files and attachments
+        - Updates and installation
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Crash or the app does not start
+        - Data loss
+        - Blocked, with no workaround
+        - Works, but incorrectly or slowly
+        - Visual or text problem
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Frequency
+      options:
+        - Every time
+        - Sometimes
+        - One time only
+    validations:
+      required: true
+
+  - type: input
+    id: last-good-version
+    attributes:
+      label: Last version that worked
+      placeholder: 0.0.129
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A short summary of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Start from a new launch of Qube. Give each action and its exact values.
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Send ...
+        4. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the exact error text and any error code the app shows.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Only the relevant lines. Remove tokens, email addresses, and private paths.
+      render: shell
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or recording
+      description: Drag files here. Hide private data first.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues, and this is not a duplicate.
+          required: true
+        - label: I can reproduce this in the latest release.
+          required: true
+        - label: I removed secrets, tokens, private paths, and personal data.
+          required: true
+        - label: This is not a vulnerability report.
+          required: true

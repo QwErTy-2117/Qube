@@ -47,6 +47,7 @@ export const FRIENDLY_TOOL_LABELS: Record<string, string> = {
   read_memory: "Scratching the brain",
   save_memory: "Remembering that",
   goal: "Working toward the goal",
+  manage_goals: "Updating your goals",
   render_gui: "Cooking up a visual",
   // Apps & services
   connect_service: "Connecting an app",

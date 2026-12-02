@@ -2,9 +2,108 @@
  * Memory recall context + background observation for the Pi harness.
  * Single memory block via lib/memory/brief; single observer via
  * lib/memory/observe. Never throws (memory is non-fatal).
+ *
+ * What a turn sees is decided by its session role (see ./session-role): the
+ * main conversation gets the user's goals and what they were told; a secondary
+ * session gets the background state it has to carry forward. The two sets are
+ * disjoint on purpose — mixing them is what put scheduled upkeep and
+ * monitoring into ordinary chat turns.
  */
 
 import { isMemoryEnabled } from "@/lib/memory/tools-core";
+import {
+  allowsBackgroundContext,
+  allowsDeliveryContext,
+  resolveSessionRole,
+  type SessionRole,
+} from "./session-role";
+
+export type ContextBlock = {
+  /** Heading line, written for the model, not for the user. */
+  heading: string;
+  body: string;
+};
+
+/** Raw briefs, already fetched. Kept flat so block selection stays pure. */
+export type MemoryContextBriefs = {
+  memory?: string | undefined;
+  pastChats?: string | undefined;
+  announcements?: string | undefined;
+  announcementHistory?: string | undefined;
+  heartbeatWork?: string | undefined;
+  approvals?: string | undefined;
+  heartbeat?: string | undefined;
+  scheduled?: string | undefined;
+  suggestions?: string | undefined;
+  proactivePreferences?: string | undefined;
+  rejectedSuggestions?: string | undefined;
+  goals?: string | undefined;
+};
+
+const HEADINGS = {
+  memory: "## Recalled memory (auto — bounded, relevance-ranked)",
+  pastChats: "## Past chats (use list_sessions/read_session to recall details when the user refers to them)",
+  announcements: "## Background results the user has not seen yet",
+  announcementHistory: "## Background results already delivered — answer questions from these, never re-announce",
+  heartbeatWork: "## Background work — continue from stored progress",
+  approvals: "## Background approvals — prepared work awaiting a decision",
+  heartbeat: "## Periodic check — what it found",
+  scheduled: "## Scheduled runs — recent results and what is next",
+  suggestions: "## Custom suggestions for this user",
+  proactivePreferences: "## Active proactive preferences",
+  rejectedSuggestions: "## Recently rejected suggestions (do NOT re-suggest these)",
+  goals: "## Goals — resume or close",
+} as const satisfies Record<keyof MemoryContextBriefs, string>;
+
+/**
+ * Pick the briefs a role may see, in a fixed order.
+ *
+ * Fixed order matters: the block sequence is part of the cached prompt prefix,
+ * so reordering it would invalidate the cache on every turn.
+ */
+export function selectContextBlocks(
+  role: SessionRole | undefined,
+  briefs: MemoryContextBriefs,
+): ContextBlock[] {
+  const resolved = resolveSessionRole(role);
+  const delivery = allowsDeliveryContext(resolved);
+  const background = allowsBackgroundContext(resolved);
+  const blocks: ContextBlock[] = [];
+
+  const add = (key: keyof MemoryContextBriefs) => {
+    const body = briefs[key];
+    if (!body || !body.trim()) return;
+    blocks.push({ heading: HEADINGS[key], body: body.trim() });
+  };
+
+  add("memory");
+  add("pastChats");
+
+  if (delivery) {
+    add("announcements");
+    add("announcementHistory");
+  }
+
+  if (background) {
+    add("heartbeatWork");
+    add("approvals");
+    add("heartbeat");
+    add("scheduled");
+    add("suggestions");
+    add("proactivePreferences");
+    add("rejectedSuggestions");
+  }
+
+  // Both roles own goals: the conversation resumes them, background work
+  // closes them. Neither may invent a new one the user did not ask for.
+  add("goals");
+
+  return blocks;
+}
+
+function renderBlocks(blocks: ContextBlock[]): string {
+  return blocks.map((block) => `${block.heading}\n${block.body}`).join("\n\n");
+}
 
 function lastUserText(messages: Array<Record<string, unknown>>): string {
   try {
@@ -27,84 +126,123 @@ function lastUserText(messages: Array<Record<string, unknown>>): string {
   return "";
 }
 
-/** Warm cache + recall the single bounded memory block + past-chat index. */
+function pastChatsBlock(
+  sessions: Array<{ id: string; title?: string }>,
+  currentThreadId: string,
+): string | undefined {
+  const others = sessions.filter((s) => s.id !== currentThreadId).slice(0, 6);
+  if (others.length === 0) return undefined;
+  return others.map((s) => `- ${s.title || "Untitled"} [${s.id}]`).join("\n");
+}
+
+function proactivePreferenceBlocks(state: unknown): Pick<
+  MemoryContextBriefs,
+  "proactivePreferences" | "rejectedSuggestions"
+> {
+  const store = state as
+    | { preferences?: Array<Record<string, unknown>>; suggestions?: Array<Record<string, unknown>> }
+    | null
+    | undefined;
+  if (!store) return {};
+
+  const active = (store.preferences || []).filter((p) => p.enabled);
+  const rejected = (store.suggestions || [])
+    .filter((s) => s.outcome === "rejected" || s.outcome === "dismissed")
+    .slice(-3);
+
+  return {
+    proactivePreferences:
+      active.length === 0
+        ? undefined
+        : active
+            .slice(0, 5)
+            .map((p) => {
+              const topic = String(p.topic || "").slice(0, 100);
+              const frequency = p.frequency ? ` (${String(p.frequency)})` : "";
+              return `- ${String(p.kind)}: ${topic}${frequency} [scope:${String(p.scope)}]`;
+            })
+            .join("\n"),
+    rejectedSuggestions:
+      rejected.length === 0
+        ? undefined
+        : rejected.map((s) => `- ${String(s.topic || "").slice(0, 100)}`).join("\n"),
+  };
+}
+
+/** Warm cache + recall the single bounded memory block + the role's briefs. */
 export async function buildMemoryContext(
   messages: Array<Record<string, unknown>>,
   currentThreadId: string,
-  opts?: { scopeKey?: string; proactiveTopic?: string },
+  opts?: { scopeKey?: string; role?: SessionRole },
 ): Promise<string> {
   try {
+    const role = resolveSessionRole(opts?.role);
     const memoryOn = isMemoryEnabled();
     const query = lastUserText(messages);
+    const delivery = allowsDeliveryContext(role);
+    const background = allowsBackgroundContext(role);
+
     const [briefMod, sessions, proactive] = await Promise.all([
       memoryOn ? import("@/lib/memory/brief").catch(() => null) : Promise.resolve(null),
       import("@/lib/memory/session-store")
         .then((m) => m.listSessions().catch(() => []))
         .catch(() => [] as Array<{ id: string; title?: string }>),
-      import("@/lib/proactivity/store")
-        .then((m) => m.loadProactiveState().catch(() => null))
-        .catch(() => null),
+      background
+        ? import("@/lib/proactivity/store")
+            .then((m) => m.loadProactiveState().catch(() => null))
+            .catch(() => null)
+        : Promise.resolve(null),
     ]);
-    let brief = "";
+
+    let memory = "";
     if (briefMod && memoryOn) {
       try {
-        brief = await briefMod.buildMemoryBrief({ query, scopeKey: opts?.scopeKey });
+        memory = await briefMod.buildMemoryBrief({ query, scopeKey: opts?.scopeKey });
       } catch {}
       try {
         const { logMemoryRetrieved } = await import("@/lib/agent/observability");
-        if (query && brief) {
+        if (query && memory) {
           await logMemoryRetrieved(currentThreadId, query.slice(0, 200), [], ["auto-inject brief"]).catch(() => {});
         }
       } catch {}
     }
-    const blocks: string[] = [];
-    if (brief && brief.trim()) {
-      blocks.push(`## Recalled memory (auto — bounded, relevance-ranked)\n${brief.trim().slice(0, 3600)}`);
+
+    const briefs: MemoryContextBriefs = {
+      memory: memory ? memory.trim().slice(0, 3600) : undefined,
+      pastChats: pastChatsBlock(sessions as Array<{ id: string; title?: string }>, currentThreadId),
+      ...(background ? proactivePreferenceBlocks(proactive) : {}),
+    };
+
+    if (delivery) {
+      // Only the delivery half of the ledger: what finished in the background
+      // and still has to reach the user. Reading the other half (work ledger,
+      // heartbeat state, schedules) is a secondary session's job.
+      try {
+        const { buildDeliveryBrief } = await import("@/lib/proactivity/heartbeat-brief");
+        const delivered = await buildDeliveryBrief({ query, threadId: currentThreadId }).catch(() => null);
+        briefs.announcements = delivered?.announcementsBlock;
+        briefs.announcementHistory = delivered?.announcementHistoryBlock;
+      } catch {}
     }
-    const others = ((sessions as Array<{ id: string; title?: string }>) || [])
-      .filter((s) => s.id !== currentThreadId)
-      .slice(0, 6);
-    if (others.length > 0) {
-      blocks.push(
-        `## Past chats (use list_sessions/read_session to recall details when the user refers to them)\n` +
-          others.map((s) => `- ${s.title || "Untitled"} [${s.id}]`).join("\n"),
-      );
+
+    if (background) {
+      try {
+        const { buildBackgroundBrief } = await import("@/lib/proactivity/heartbeat-brief");
+        const state = await buildBackgroundBrief().catch(() => null);
+        briefs.heartbeatWork = state?.workBlock;
+        briefs.approvals = state?.approvalBlock;
+        briefs.heartbeat = state?.heartbeatBlock;
+        briefs.scheduled = state?.scheduledBlock;
+        briefs.suggestions = state?.suggestionsBlock;
+      } catch {}
     }
-    if (proactive) {
-      const active = (proactive.preferences || []).filter((p: { enabled?: boolean }) => p.enabled);
-      if (active.length > 0) {
-        blocks.push(
-          `## Active proactive preferences (${active.length})\n` +
-            active.slice(0, 5).map((p: { kind?: string; topic?: string; frequency?: string; scope?: string }) => `- ${p.kind}: ${(p.topic || "").slice(0, 100)}${p.frequency ? ` (${p.frequency})` : ""} [scope:${p.scope}]`).join("\n"),
-        );
-      }
-      const recentRejected = (proactive.suggestions || []).filter((s: { outcome?: string }) => s.outcome === "rejected" || s.outcome === "dismissed").slice(-3);
-      if (recentRejected.length > 0) {
-        blocks.push(
-          `## Recently rejected suggestions (do NOT re-suggest these)\n` +
-            recentRejected.map((s: { topic?: string }) => `- ${(s.topic || "").slice(0, 100)}`).join("\n"),
-        );
-      }
-    }
-    try {
-      const { buildHeartbeatBrief } = await import("@/lib/proactivity/heartbeat-brief");
-      const hb = await buildHeartbeatBrief({ query, threadId: currentThreadId }).catch(() => null);
-      if (hb && !hb.empty) {
-        if (hb.announcementsBlock) blocks.push(`## Background news — weave into this reply\n${hb.announcementsBlock}`);
-        if (hb.announcementHistoryBlock) blocks.push(`## Already-announced facts — answer explicit questions normally\n${hb.announcementHistoryBlock}`);
-        if (hb.approvalBlock) blocks.push(`## Background approvals — ask once\n${hb.approvalBlock}`);
-        if (hb.workBlock) blocks.push(`## Heartbeat work — continue from progress\n${hb.workBlock}`);
-        if (hb.heartbeatBlock) blocks.push(`## Heartbeat — what to remember\n${hb.heartbeatBlock}`);
-        if (hb.scheduledBlock) blocks.push(`## Scheduled tasks — what to remember\n${hb.scheduledBlock}`);
-        if (hb.suggestionsBlock) blocks.push(`## Custom suggestions for this user\n${hb.suggestionsBlock}`);
-      }
-    } catch {}
+
     try {
       const { buildGoalsBrief } = await import("@/lib/goals/store");
-      const goalsBlock = await buildGoalsBrief(5).catch(() => undefined);
-      if (goalsBlock) blocks.push(`## Goals — resume or close\n${goalsBlock}`);
+      briefs.goals = await buildGoalsBrief(5).catch(() => undefined);
     } catch {}
-    return blocks.join("\n\n");
+
+    return renderBlocks(selectContextBlocks(role, briefs));
   } catch {
     return "";
   }

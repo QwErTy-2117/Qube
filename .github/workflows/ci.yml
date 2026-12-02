@@ -1,0 +1,87 @@
+# Continuous integration for pull requests and main.
+#
+# Mirrors how the nightly-labs/openbot repo runs CI on every pull request and
+# every push to main: typecheck plus the unit-test suite, so a broken PR is
+# caught before a release tag is cut. The release build workflow (build.yml)
+# keeps its tag-only trigger and runs the same tests again on the tag.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Typecheck and unit tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install dependencies (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libxtst-dev \
+            patchelf \
+            pkgconf
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Create .env
+        # CI tests do not need a real key; the dotenv reader only needs the file to exist.
+        run: echo "COMPOSIO_API_KEY=ci-placeholder" > .env
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Chromium for bundling
+        shell: bash
+        run: npx --yes playwright install chromium
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Build sidecar
+        # tauri-build reads ../sidecar-dist/**/*, and some tests exercise the
+        # bundled layout; build it before the tests, same order as build.yml.
+        shell: bash
+        env:
+          COMPOSIO_API_KEY: ci-placeholder
+        run: node scripts/build-sidecar.js
+
+      - name: Unit tests (Node)
+        shell: bash
+        run: npm test

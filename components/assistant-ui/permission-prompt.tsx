@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { AgentGutter } from "@/components/chat/message-bubble";
+import { notifyPendingRequest } from "@/lib/notifications/pending";
 
 type PermissionRequest = {
   requestId: string;
@@ -22,7 +24,14 @@ export function usePermissionPoller(threadId?: string) {
       const res = await fetch(`/api/permission/pending${params}`);
       const data = await res.json();
       if (data.pending && data.pending.length > 0) {
-        setPending(data.pending[0]);
+        const next = data.pending[0] as PermissionRequest;
+        setPending(next);
+        notifyPendingRequest({
+          category: "permission",
+          requestId: next.requestId,
+          title: "Qube is paused",
+          body: next.description || `${next.toolName} needs your approval.`,
+        });
         return;
       }
       setPending(null);
@@ -129,7 +138,9 @@ export function PermissionBar({
   })();
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-amber-500/30 bg-background text-foreground shadow-lg dark:border-amber-500/30 dark:bg-[#0e0e0e] dark:text-neutral-100 dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
+    <div className="flex w-full items-start gap-2" data-slot="aui_permission-card">
+      <AgentGutter className="mb-0 mt-1" />
+      <div className="w-full overflow-hidden rounded-[18px] border border-amber-500/30 bg-background text-foreground shadow-lg dark:border-amber-500/30 dark:bg-[#0e0e0e] dark:text-neutral-100 dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)]">
       <div className="px-4 pt-3.5 pb-3">
         <div className="flex items-center gap-2">
           <span className="flex size-5 items-center justify-center text-amber-500">
@@ -206,6 +217,7 @@ export function PermissionBar({
         >
           Allow once
         </button>
+      </div>
       </div>
     </div>
   );

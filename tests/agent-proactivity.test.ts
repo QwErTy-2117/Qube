@@ -106,43 +106,66 @@ describe("heartbeat dedup + no-loss requeue (fix #4/#6)", () => {
   });
 });
 
-describe("durable goals shared chat <-> background (fix #5)", () => {
-  it("upsert dedups, mirror + brief round-trip", async () => {
+describe("durable goals and their tasks (goal -> task model)", () => {
+  it("merges a repeated goal, attaches a chat plan as tasks, and closes cleanly", async () => {
     const goals = await import("@/lib/goals/store");
     const topic = `goal-topic-${uid()}`;
-    const g1 = await goals.upsertGoal({ topic, lane: "prep", source: "test", fileRefs: ["documents/paper.pdf"] });
-    const g2 = await goals.upsertGoal({ topic, lane: "prep", source: "test" });
-    assert.equal(g1.id, g2.id, "same topic dedups to one goal");
-
     const thread = `thread_${uid()}`;
-    await goals.mirrorChatPlan(thread, [
-      { content: `chat-plan-item-${uid()}`, status: "in_progress", activeForm: "Working" },
+    const g1 = await goals.upsertGoal({ topic, lane: "prep", source: "test", threadId: thread, fileRefs: ["documents/paper.pdf"] });
+    const g2 = await goals.upsertGoal({ topic: `  ${topic.toUpperCase()}  `, lane: "prep", source: "test" });
+    assert.equal(g1.id, g2.id, "same topic (any case/space) merges into one goal");
+    assert.equal(g2.created, false, "the merge is reported, not a new goal");
+
+    const item = `chat-plan-item-${uid()}`;
+    const tasks = await goals.mirrorChatPlan(thread, [
+      { content: item, status: "in_progress", activeForm: "Working" },
     ]);
-    const open = await goals.listOpenGoals(50);
-    assert.ok(open.some((g) => g.threadId === thread), "chat plan mirrored to durable goals");
+    assert.equal(tasks.length, 1, "the chat plan became a task");
+    const stored = await goals.getGoal(g1.id);
+    assert.equal(stored?.tasks.length, 1);
+    assert.equal(stored?.tasks[0]?.title, item);
+    assert.equal(stored?.tasks[0]?.status, "in_progress");
+    assert.equal(stored?.tasks[0]?.source, "chat");
 
     const brief = await goals.buildGoalsBrief(5);
     assert.ok(brief && brief.includes("<open_goals>"), "brief renders open goals block");
+    assert.ok(brief.includes(item), "brief names the next task");
 
     await goals.completeGoal(g1.id);
     const after = await goals.listOpenGoals(50);
     assert.ok(!after.some((g) => g.id === g1.id), "completed goal leaves the open list");
   });
 
-  it("headless plan mirrors and syncs done", async () => {
+  it("does not invent a goal from a plan that names none", async () => {
     const goals = await import("@/lib/goals/store");
-    const taskId = `task_${uid()}`;
-    await goals.mirrorHeadlessPlan(taskId, "Test Task", [
-      { content: `bg-plan-item-${uid()}`, status: "in_progress" },
+    const before = (await goals.listOpenGoals(200)).length;
+    const tasks = await goals.mirrorChatPlan(`thread_${uid()}`, [
+      { content: `orphan-plan-${uid()}`, status: "open", activeForm: "Working" },
     ]);
-    const open = await goals.listOpenGoals(50);
-    assert.ok(open.some((g) => g.taskId === taskId), "headless plan visible to chat");
-    await goals.syncHeadlessPlanDone(taskId);
-    const after = await goals.listOpenGoals(50);
-    assert.ok(!after.some((g) => g.taskId === taskId), "headless goals close on run completion");
+    assert.equal(tasks.length, 0, "an unowned plan stays transcript-only");
+    assert.equal((await goals.listOpenGoals(200)).length, before, "no goal was created");
   });
 
-  it("partial sync keeps unfinished headless goals open (no false completion)", async () => {
+  it("adds a background run's steps under the goal it owns, and closes it", async () => {
+    const goals = await import("@/lib/goals/store");
+    const taskId = `task_${uid()}`;
+    const item = `bg-plan-item-${uid()}`;
+    const written = await goals.mirrorHeadlessPlan(taskId, "Test Task", [{ content: item, status: "in_progress" }]);
+    assert.equal(written.length, 1);
+    assert.equal(written[0]?.source, "secondary", "background steps are marked as such");
+
+    const open = await goals.listOpenGoals(50);
+    const goal = open.find((g) => g.taskId === taskId);
+    assert.ok(goal, "the automation owns one goal");
+    assert.equal(goal!.topic, "Test Task");
+    assert.equal(goal!.tasks[0]?.title, item);
+
+    await goals.syncHeadlessPlanDone(taskId);
+    const after = await goals.listOpenGoals(50);
+    assert.ok(!after.some((g) => g.taskId === taskId), "the goal closes on run completion");
+  });
+
+  it("partial sync closes finished steps without closing the goal", async () => {
     const goals = await import("@/lib/goals/store");
     const taskId = `task_${uid()}`;
     const doneItem = `bg-done-${uid()}`;
@@ -157,8 +180,62 @@ describe("durable goals shared chat <-> background (fix #5)", () => {
     ]);
     const open = await goals.listOpenGoals(50).catch(() => []);
     const mine = open.filter((g) => g.taskId === taskId);
-    assert.equal(mine.length, 1, "only the unfinished item stays open");
-    assert.match(mine[0].topic, new RegExp(openItem));
+    assert.equal(mine.length, 1, "the goal stays open while a step is unfinished");
+    const pending = mine[0]!.tasks.filter((t) => t.status === "open" || t.status === "in_progress");
+    assert.equal(pending.length, 1, "only the unfinished step is still live");
+    assert.equal(pending[0]!.title, openItem);
+  });
+
+  it("does not repeat a step inside a goal, but allows it in another goal", async () => {
+    const goals = await import("@/lib/goals/store");
+    const title = `shared-step-${uid()}`;
+    const a = await goals.addGoal({ title: `goal-a-${uid()}` });
+    const b = await goals.addGoal({ title: `goal-b-${uid()}` });
+
+    const first = await goals.addGoalTask(a.goal.id, { title, source: "chat" });
+    const repeat = await goals.addGoalTask(a.goal.id, { title: `  ${title.toUpperCase()}`, source: "chat" });
+    assert.equal(first.created, true);
+    assert.equal(repeat.created, false, "the same step is not added twice");
+    assert.equal(repeat.task?.id, first.task?.id);
+
+    const other = await goals.addGoalTask(b.goal.id, { title, source: "chat" });
+    assert.equal(other.created, true, "a similar step belongs to its own goal");
+  });
+
+  it("never repeats a goal the user adds twice", async () => {
+    const goals = await import("@/lib/goals/store");
+    const title = `user-goal-${uid()}`;
+    const first = await goals.addGoal({ title });
+    const second = await goals.addGoal({ title: ` ${title} ` });
+    assert.equal(first.created, true);
+    assert.equal(second.created, false);
+    assert.equal(second.goal.id, first.goal.id);
+  });
+
+  it("upgrades a v1 flat store without losing goals", async () => {
+    const goals = await import("@/lib/goals/store");
+    const { readFile: read, writeFile: write, mkdir } = await import("node:fs/promises");
+    const { existsSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { getDataDir } = await import("@/lib/data-dir");
+    const file = join(getDataDir(), ".memory", "goals.json");
+    const dir = join(getDataDir(), ".memory");
+    if (!existsSync(dir)) await mkdir(dir, { recursive: true });
+    const original = existsSync(file) ? await read(file, "utf-8") : null;
+    try {
+      const legacy = { version: 1, items: [{
+        id: "goal_legacy_1", topic: "Legacy goal", lane: "chat", status: "open",
+        source: "chat-todowrite", createdAt: 1, updatedAt: 1, contentHash: goals.goalHash("Legacy goal"),
+      }] };
+      await write(file, JSON.stringify(legacy), "utf-8");
+      const listed = await goals.listOpenGoals(50);
+      const legacyGoal = listed.find((g) => g.id === "goal_legacy_1");
+      assert.ok(legacyGoal, "the v1 goal survives the upgrade");
+      assert.deepEqual(legacyGoal!.tasks, [], "and gains an empty task list");
+    } finally {
+      if (original === null) await write(file, JSON.stringify({ version: 2, items: [] }), "utf-8");
+      else await write(file, original, "utf-8");
+    }
   });
 });
 

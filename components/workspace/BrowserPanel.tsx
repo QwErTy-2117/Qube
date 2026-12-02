@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuiState } from "@assistant-ui/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { XIcon, GlobeIcon, AlertTriangleIcon, RotateCwIcon, ArrowUpIcon, ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { XIcon, GlobeIcon, AlertTriangleIcon, RotateCwIcon, ArrowUpIcon, ArrowLeftIcon, ArrowRightIcon, Minimize2Icon } from "lucide-react";
 import { useWorkspaceStore } from "@/lib/workspace/store";
+import { BrowserTeachBar } from "@/components/workspace/BrowserTeachBar";
+import { BrowserTabStrip } from "@/components/workspace/BrowserTabStrip";
+import { QubeMascot } from "@/components/mascot/qube-mascot";
 import { mapToPage, type PageViewport } from "@/lib/browser/view-coords";
 import { createFrameQueue } from "@/lib/browser/frame-queue";
 
@@ -79,6 +83,7 @@ export function BrowserPanel() {
   const artifact = useWorkspaceStore((s) => s.artifact);
   const width = useWorkspaceStore((s) => s.width);
   const closeWorkspace = useWorkspaceStore((s) => s.closeWorkspace);
+  const setMinimized = useWorkspaceStore((s) => s.setMinimized);
   const setWidth = useWorkspaceStore((s) => s.setWidth);
   const reduceMotion = useReducedMotion();
   const dragRef = useRef<{ startX: number; startW: number } | null>(null);
@@ -95,7 +100,10 @@ export function BrowserPanel() {
   const liveUrlRef = useRef("");
   // While the user types in the URL bar, stream updates must NOT overwrite it.
   const editingUrlRef = useRef(false);
-  const show = open && artifact?.kind === "browser";
+  const minimized = useWorkspaceStore((s) => s.minimized);
+  const running = useAuiState((s) => s.thread.isRunning);
+  // Folded down, the small preview under the goals card owns the view.
+  const show = open && artifact?.kind === "browser" && !minimized;
   const [navUrl, setNavUrl] = useState("");
   const [navigating, setNavigating] = useState(false);
   const [navError, setNavError] = useState<string | null>(null);
@@ -490,6 +498,29 @@ export function BrowserPanel() {
             <div className="mx-auto mt-[45%] h-10 w-1 rounded-full bg-border/70 opacity-0 transition hover:opacity-100" />
           </div>
 
+          {/* What the agent has open: one chip per page, click to switch. */}
+          <BrowserTabStrip
+            refreshKey={liveUrl}
+            onSelect={(tab) => {
+              void import("@/lib/pi/computer-use")
+                .then(({ browserActivateTab }) => browserActivateTab(tab.id))
+                .then(() => {
+                  setNavUrl(tab.url);
+                  setLiveUrlIfChanged(tab.url);
+                })
+                .catch(() => {});
+            }}
+          />
+
+          {/* Who is driving: the mascot holds the state, so the panel never
+              makes the user guess whether the agent is still in here. */}
+          <div className="flex shrink-0 items-center gap-2 border-b border-border/60 px-3 py-1.5">
+            <QubeMascot size={16} mood={running ? "working" : "idle"} />
+            <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
+              {running ? "Qube is using the browser" : "Qube is done here"}
+            </span>
+          </div>
+
           {/* Live view — the shared browser's own pixels. What you see is
               exactly what the agent sees (same session, same cart). Click to
               focus, then click/scroll/type directly in the page. */}
@@ -558,6 +589,8 @@ export function BrowserPanel() {
               </div>
             )}
           </div>
+          <BrowserTeachBar />
+
           {/* Bottom bar — back/forward + single rounded typing container (Go centered inside, outer buttons same height, all rounded) */}
           <div className="flex items-center gap-1.5 border-t border-border/60 px-2 py-1.5">
             <button
@@ -624,6 +657,14 @@ export function BrowserPanel() {
                 <ArrowUpIcon className={`size-3.5 ${navigating ? "animate-pulse" : ""}`} />
               </button>
             </div>
+            <button
+              onClick={() => setMinimized(true)}
+              aria-label="Return to chat"
+              title="Return to chat"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border/50 bg-muted/60 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+            >
+              <Minimize2Icon className="size-4" />
+            </button>
             <button onClick={closeWorkspace} aria-label="Close browser panel"
               className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border/50 bg-muted/60 text-muted-foreground transition hover:bg-accent hover:text-foreground">
               <XIcon className="size-4" />

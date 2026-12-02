@@ -1,7 +1,9 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDoc, type ConversationId } from "@earendil-works/pi-durable";
+import { configure, defineDoc, type ConversationId } from "@earendil-works/pi-durable";
 import { getDurableHarness } from "@/lib/pi/durable";
 import { resolveModelRef, resolveThinkingLevel } from "@/lib/pi/durable-models";
+import { buildDurableRolePrompt } from "@/lib/pi/durable-prompt";
+import { resolveSessionRole, type SessionRole } from "@/lib/pi/session-role";
 
 export const ThreadMap = defineDoc<{ ids: Record<string, string>; titles: Record<string, string> }>({
   kind: "app.thread-map",
@@ -10,7 +12,11 @@ export const ThreadMap = defineDoc<{ ids: Record<string, string>; titles: Record
   initial: () => ({ ids: {}, titles: {} }),
 });
 
-export async function getOrCreateConversation(threadId: string, context = BACKGROUND_CONTEXT) {
+export async function getOrCreateConversation(
+  threadId: string,
+  context = BACKGROUND_CONTEXT,
+  role?: SessionRole,
+) {
   const h = await getDurableHarness(context);
   if (threadId === "root") return h.root(context);
   const mapped = await h.snapshot(ThreadMap, context);
@@ -24,6 +30,9 @@ export async function getOrCreateConversation(threadId: string, context = BACKGR
   const root = await h.root(context);
   const created = await root.commit(async (tx) => {
     const rec = await tx.createConversation({ ownership: { kind: "ownerless" } });
+    // The conversation carries its role for life: a main conversation is the
+    // user's one conversation, a background one carries stored work.
+    await configure(tx, rec.id, { instructions: buildDurableRolePrompt(resolveSessionRole(role)) });
     const doc = await tx.doc(ThreadMap);
     doc.ids[threadId] = String(rec.id);
     if (!doc.titles[threadId]) doc.titles[threadId] = "New Chat";
@@ -62,10 +71,10 @@ export type DurableAgentSync = {  modelName?: string | null;
  */
 export async function syncConversationAgent(
   threadId: string,
-  sync: DurableAgentSync,
+  sync: DurableAgentSync & { role?: SessionRole },
   context = BACKGROUND_CONTEXT,
 ) {
-  const conv = await getOrCreateConversation(threadId, context);
+  const conv = await getOrCreateConversation(threadId, context, sync.role);
   const change: Record<string, unknown> = {};
   if (sync.modelName) {
     const ref = resolveModelRef(sync.modelName);

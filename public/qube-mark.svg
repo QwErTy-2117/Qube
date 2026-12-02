@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Qube">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="#2b302d"/>
+      <stop offset="100%" stop-color="#151917"/>
+    </linearGradient>
+    <radialGradient id="gloss" cx="0.3" cy="0.18" r="0.55">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="64" height="64" rx="14" fill="#f4f6f4"/>
+  <g transform="translate(6 6) scale(0.8125)">
+  <rect x="7" y="9.5" width="50" height="45" rx="15.5" fill="url(#body)"/>
+    <rect x="7" y="9.5" width="50" height="45" rx="15.5" fill="url(#gloss)"/>
+  <rect x="20.2" y="22.5" width="5.2" height="8.2" rx="2.6" fill="#f6f7f4"/><rect x="38.6" y="22.5" width="5.2" height="8.2" rx="2.6" fill="#f6f7f4"/>
+  </g>
+</svg>

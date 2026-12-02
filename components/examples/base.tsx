@@ -1,7 +1,9 @@
 "use client";
 
+import { Suspense } from "react";
+import { usePathname } from "next/navigation";
+
 import {
-  ComposerAddAttachment,
   ComposerAttachments,
   UserMessageAttachments,
 } from "@/components/assistant-ui/attachment";
@@ -22,6 +24,7 @@ import { Sources } from "@/components/assistant-ui/sources";
 import {
   ToolGroupContent,
   ToolGroupRoot,
+  ToolGroupThinkingPreview,
   ToolGroupTrigger,
 } from "@/components/assistant-ui/tool-group";
 
@@ -35,7 +38,6 @@ import {
 import { ThinkingToolUI } from "@/components/assistant-ui/tools/thinking-tool-ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import logoPng from "@/public/logo.png";
 import { ConnectorsStrip } from "@/components/shared/connectors-strip";
 import { PresentedFiles } from "@/components/assistant-ui/tools/presented-files";
 import { SubagentToolUI } from "@/components/assistant-ui/tools/subagent-tool-ui";
@@ -54,7 +56,6 @@ import {
   ComposerPrimitive,
   groupPartByType,
   MessagePrimitive,
-  ThreadListPrimitive,
   ThreadPrimitive,
   unstable_useMentionAdapter,
   unstable_useSlashCommandAdapter,
@@ -65,6 +66,8 @@ import {
 import {
   ArrowUpIcon,
   ChartColumnIcon,
+  CopyIcon,
+  RotateCcwIcon,
   CloudSunIcon,
   CodeXmlIcon,
   MicIcon,
@@ -92,9 +95,9 @@ import {
   useModelSelectorContext,
 } from "@/components/assistant-ui/model-selector";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
-import { SettingsDialog, ProviderConfig, renderLobeIcon, detectModelIcon } from "@/components/shared/settings-dialog";
+import { renderLobeIcon, detectModelIcon } from "@/lib/provider-icons";
+import type { ProviderConfig } from "@/lib/providers/config";
 import { useTheme } from "next-themes";
-import { OnboardingModal } from "@/components/shared/onboarding-dialog";
 import { ConnectorConnectDialog } from "@/components/shared/connector-connect-dialog";
 import { ChatErrorTopPopup, pushChatError, parseChatGPTError, isAgentErrorText, notifyAgentError } from "@/components/chat/chat-error-popup";
 import { SessionNotificationPopups } from "@/components/chat/session-notification-popup";
@@ -130,14 +133,30 @@ const DESTRUCTIVE_KEYWORDS = [
   "update", "edit", "modify", "upload", "transfer",
 ];
 
-import { QubeSidebar } from "@/components/chat/qube-sidebar";
-import { ChatSearchDialog } from "@/components/chat/chat-search-dialog";
-import { ChatTitle } from "@/components/chat/chat-title";
+import { AppSidebar } from "@/components/shell/app-sidebar";
+import { pageForPathname } from "@/lib/navigation/app-pages";
+import { AppsPage } from "@/components/pages/apps-page";
+import { ProvidersPage } from "@/components/providers/providers-page";
+import { SettingsPage } from "@/components/settings/settings-page";
+import { VoiceWatcher } from "@/components/chat/voice-watcher";
+import { SchedulePage } from "@/components/pages/schedule-page";
+import { GoalsPage } from "@/components/pages/goals-page";
+import { VaultPage } from "@/components/pages/vault-page";
+import { ChatHeader } from "@/components/chat/chat-title";
+import { ChatEmptyState } from "@/components/chat/chat-empty-state";
+import { UnreadWatcher } from "@/components/chat/unread-watcher";
+import { AgentBrowserDock } from "@/components/workspace/AgentBrowserDock";
+import { FirstRun } from "@/components/onboarding/first-run";
+import { Tour } from "@/components/onboarding/tour";
+import { ComposerNotice, useModelConfigured } from "@/components/chat/composer-notice";
+import { ComposerAddMenu } from "@/components/chat/composer-add-menu";
+import { ScopedMessageReactions } from "@/components/chat/message-reactions";
+import { ContextUsage } from "@/components/chat/context-usage";
+import { AgentGutter, BUBBLE, WorkingBubble } from "@/components/chat/message-bubble";
 import { ThreadUrlSync, WorkspaceThreadReset } from "@/components/chat/chat-route";
 
-// Sidebar lives in components/chat/qube-sidebar.tsx (expandable w/ curtain
-// reveal, thread list, search). Kept here only as a thin alias.
-const Sidebar: FC = () => <QubeSidebar />;
+// The sidebar is the app's one navigation surface: mascot → chat, then the
+// pages. It lives in components/shell/app-sidebar.tsx.
 
 
 import type { ModelOption } from "@/components/assistant-ui/model-selector";
@@ -378,7 +397,7 @@ const Thread: FC = () => {
               <HomeTodo />
             </div>
             <div>
-              <ThreadWelcome />
+              <ChatEmptyState />
             </div>
             <div className="flex w-full max-w-(--thread-max-width) flex-col">
               <div className="relative z-10 w-full">
@@ -420,10 +439,12 @@ const Thread: FC = () => {
                   return <AssistantMessage />;
                 }}
               </ThreadPrimitive.Messages>
+              <WorkingBubble />
             </motion.div>
             <ThreadPrimitive.ViewportFooter
               className="aui-thread-viewport-footer mx-auto flex w-full max-w-(--thread-max-width) flex-col gap-2 overflow-visible sticky bottom-0 mt-auto pb-4 md:pb-6 bg-transparent"
             >
+              <ContextUsage className="pb-1" />
               <QuestionPanel
                 threadId={activeThreadId}
                 fallback={
@@ -445,51 +466,21 @@ const Thread: FC = () => {
 
       {/* Goals float top-right, overlaying the thread — never docked over the composer. */}
       <div className="pointer-events-none absolute top-4 right-4 z-20 flex items-center justify-end gap-2">
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto" data-tour="goals">
           <GoalsPanel />
+        </div>
+      </div>
+
+      {/* The agent browser folded down: a small live preview under the goals
+          card. Opening it expands the same browser beside the chat. */}
+      <div className="pointer-events-none absolute top-[76px] right-4 z-20">
+        <div className="pointer-events-auto">
+          <AgentBrowserDock />
         </div>
       </div>
 
       <SelectionToolbar />
     </ThreadPrimitive.Root>
-  );
-};
-
-const WELCOMES = [
-  "Ready to build something?",
-  "What are we making today?",
-  "Let's write some code.",
-  "What's on your mind?",
-  "Hit me with it.",
-  "What should we break today?",
-  "Another day, another feature.",
-  "Ready when you are.",
-  "What's the plan?",
-  "What are we shipping?",
-  "Let's make it work.",
-  "What's the task?",
-  "Go ahead, I'm listening.",
-  "What's cooking?",
-  "Let's get to it.",
-  "Spill the requirements.",
-  "What's the damage?",
-  "Fire away.",
-  "What will it be?",
-  "I'm all ears.",
-];
-
-const ThreadWelcome: FC = () => {
-  const [welcome] = useState(() => WELCOMES[Math.floor(Math.random() * WELCOMES.length)]);
-
-  return (
-    <div className="aui-thread-welcome-root mx-auto mb-6 flex w-full max-w-(--thread-max-width) flex-col items-center px-4 text-center">
-      <h1
-        suppressHydrationWarning
-        className="aui-thread-welcome-message-inner text-foreground text-2xl font-semibold"
-      >
-        {welcome}
-      </h1>
-    </div>
   );
 };
 
@@ -538,6 +529,26 @@ function DirectiveChip(props: DirectiveChipProps) {
     </span>
   );
 }
+
+/**
+ * Conditions the user has to know about before they type: no provider, or a
+ * send that was blocked. They live above the input, not in the transcript.
+ */
+const ComposerNotices: FC = () => {
+  const modelConfigured = useModelConfigured();
+  const [dismissed, setDismissed] = useState(false);
+
+  if (modelConfigured || dismissed) return null;
+  return (
+    <ComposerNotice
+      tone="warning"
+      title="No model connected yet"
+      body="Add a provider in Settings, then pick one of its models. Nothing you type is sent until then."
+      action={{ label: "Open Settings" }}
+      onDismiss={() => setDismissed(true)}
+    />
+  );
+};
 
 const PermissionBlocker: FC<{
   permissionPending: any;
@@ -714,6 +725,7 @@ const Composer: FC<{ threadId?: string }> = ({ threadId }) => {
   return (
     <ComposerPrimitive.Unstable_TriggerPopoverRoot>
       <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col">
+        <ComposerNotices />
         <PermissionBlocker
           permissionPending={permissionPending}
           onRespondPermission={respondPermission}
@@ -722,6 +734,7 @@ const Composer: FC<{ threadId?: string }> = ({ threadId }) => {
           <div
             ref={shellRef}
             data-slot="aui_composer-shell"
+            data-tour="composer"
             className={cn(
               "flex w-full flex-col gap-2 rounded-(--composer-radius) p-(--composer-padding) transition-[border-color,box-shadow] data-[dragging=true]:border-dashed",
               "rainbow-border bg-(--composer-bg) text-foreground shadow-[0_4px_16px_-8px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.04)] focus-within:shadow-[0_6px_24px_-8px_rgba(0,0,0,0.12),0_1px_2px_rgba(0,0,0,0.05)] dark:shadow-none",
@@ -814,8 +827,7 @@ const ComposerAction: FC = () => {
   return (
     <div className="aui-composer-action-wrapper relative flex items-center justify-between">
       <div className="flex items-center gap-1">
-        <ComposerAddAttachment />
-        <ModelPicker />
+        <ComposerAddMenu />
       </div>
       <div className="flex items-center gap-1.5">
         <AuiIf condition={(s) => s.thread.capabilities.dictation}>
@@ -983,27 +995,6 @@ function getConnectorIconEntries(parts: ToolCallMessagePart[]): ConnectorIconEnt
   return entries;
 }
 
-function isReadTool(name: string): boolean {
-  const n = name.toLowerCase();
-  return (
-    n.includes("read") ||
-    n.includes("list") ||
-    n === "glob" ||
-    n.endsWith("_glob")
-  );
-}
-
-function isSearchTool(name: string): boolean {
-  const n = name.toLowerCase();
-  return (
-    n.includes("search") ||
-    n.includes("fetch") ||
-    n.includes("grep") ||
-    n.includes("glob") ||
-    n.includes("find")
-  );
-}
-
 // Mirrors ConnectorAppIcons in connector-tool-ui.tsx — tilted stacked
 // connector tiles that straighten and push apart on hover.
 const TOOL_GROUP_STACK_TILTS = [-8, 6, -5, 7, -6];
@@ -1052,33 +1043,16 @@ function ToolGroupWithTitle({
       return false;
     });
 
-  // While running the title is the live act (playful tool verb, or
-  // "Exploring" for pure read/search runs) and deliberately carries no
-  // count; once finished it always becomes "[icons], used N tools".
-  const reads = visibleParts.filter((p) => isReadTool(p.toolName)).length;
-  const searches = visibleParts.filter(
-    (p) => !isReadTool(p.toolName) && isSearchTool(p.toolName),
-  ).length;
-  const others = visibleParts.length - reads - searches;
-  const allExplore = others === 0 && reads + searches === visibleParts.length;
-  const lastPart = [...indices]
+  // While running, the compressed title is the actual last tool used —
+  // the same live act its rows show — and shimmers like the "Working"
+  // indicator. Finished groups use the summary title.
+  const lastReasoning = [...reasoningParts]
     .reverse()
-    .map((i) => message.content[i])
-    .find(
-      (p) =>
-        p?.type === "reasoning" ||
-        (p?.type === "tool-call" && !HIDDEN_INLINE_TOOLS.has(p.toolName)),
-    );
+    .find((p) => p.text?.trim());
 
   let title: string;
   if (active) {
-    if (allExplore && (reads > 0 || searches > 0)) {
-      title = "Exploring";
-    } else if (lastPart?.type === "reasoning") {
-      title = "Noodling on it";
-    } else {
-      title = labels[labels.length - 1] || "Working on it";
-    }
+    title = labels[labels.length - 1] || "Working on it";
   } else {
     title = finishedGroupTitle({
       labels,
@@ -1089,15 +1063,13 @@ function ToolGroupWithTitle({
     });
   }
 
-const STACK_TILTS = [-8, 6, -5, 7, -6];
-
 const icon =
-    connectorIcons.length > 0 ? (
+  connectorIcons.length > 0 ? (
       <span className="flex items-center">
         {connectorIcons.map((entry, i) => {
           const isHovered = hoveredIcon === i;
           const push = hoveredIcon === null || isHovered ? 0 : i < hoveredIcon ? -4 : 4;
-          const tilt = connectorIcons.length > 1 ? STACK_TILTS[i % STACK_TILTS.length] : 0;
+          const tilt = connectorIcons.length > 1 ? TOOL_GROUP_STACK_TILTS[i % TOOL_GROUP_STACK_TILTS.length] : 0;
           return (
             <span
               key={entry.key}
@@ -1122,21 +1094,32 @@ const icon =
   return (
     <ToolGroupRoot variant="ghost">
       <ToolGroupTrigger active={active} label={title} icon={icon} />
+      {lastReasoning ? (
+        <ToolGroupThinkingPreview text={lastReasoning.text} />
+      ) : null}
       <ToolGroupContent>{children}</ToolGroupContent>
     </ToolGroupRoot>
   );
 }
 
-const AssistantWorkingIndicator: FC = () => {
-  const isEmpty = useAuiState((s) => s.message.content.length === 0);
-  if (!isEmpty) return null;
+const AssistantActionBar: FC = () => {
   return (
-    <span
-      data-slot="aui_assistant-message-indicator"
-      className="text-muted-foreground inline-flex items-center gap-2 align-middle py-0.5 text-sm font-medium"
+    <ActionBarPrimitive.Root
+      hideWhenRunning
+      autohide="not-last"
+      className="aui-assistant-action-bar-root flex items-center gap-0.5"
     >
-      <span className="shimmer motion-reduce:animate-none">Working</span>
-    </span>
+      <ActionBarPrimitive.Copy asChild>
+        <TooltipIconButton tooltip="Copy" className="!size-6">
+          <CopyIcon className="size-3.5" />
+        </TooltipIconButton>
+      </ActionBarPrimitive.Copy>
+      <ActionBarPrimitive.Reload asChild>
+        <TooltipIconButton tooltip="Regenerate" className="!size-6">
+          <RotateCcwIcon className="size-3.5" />
+        </TooltipIconButton>
+      </ActionBarPrimitive.Reload>
+    </ActionBarPrimitive.Root>
   );
 };
 
@@ -1151,12 +1134,16 @@ const AssistantMessage: FC = () => {
     <MessagePrimitive.Root
       data-slot="aui_assistant-message-root"
       data-role="assistant"
-      className="relative mx-auto w-full max-w-(--thread-max-width)"
+      className="relative mx-auto w-full max-w-(--thread-max-width) px-1"
     >
-      <div
-        data-slot="aui_assistant-message-content"
-        className="text-foreground px-2 leading-relaxed wrap-break-word"
-      >
+      {/* Author gutter + bubble: the mascot sits beside the agent's message,
+          bottom-aligned, the way the reference chat lays it out. */}
+      <div className="flex w-full items-end gap-2">
+        <AgentGutter />
+        <div
+          data-slot="aui_assistant-message-content"
+          className={cn("text-foreground min-w-0 max-w-[min(100%,720px)] leading-relaxed wrap-break-word", BUBBLE)}
+        >
         <MessagePrimitive.GroupedParts groupBy={messageGroupBy as any}>
           {({ part, children }) => {
             switch (part.type) {
@@ -1242,7 +1229,9 @@ const AssistantMessage: FC = () => {
               case "source":
                 return <Sources {...(part as any)} />;
               case "indicator":
-                return <AssistantWorkingIndicator />;
+                // The working state is the three-dot bubble after the
+                // transcript, never inline "working on it" text.
+                return null;
               case "data":
                 return part.dataRendererUI;
               default:
@@ -1250,14 +1239,17 @@ const AssistantMessage: FC = () => {
             }
           }}
         </MessagePrimitive.GroupedParts>
-        <PresentedFiles />
-        <MessageError />
+          <PresentedFiles />
+          <MessageError />
+        </div>
       </div>
 
       <div
         data-slot="aui_assistant-message-footer"
-        className={cn("ml-2 flex items-center", ACTION_BAR_HEIGHT)}
+        className={cn("ml-10 flex items-center gap-1 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 [.aui_assistant-message-root:hover_&]:opacity-100", ACTION_BAR_HEIGHT)}
       >
+        <AssistantActionBar />
+        <ScopedMessageReactions />
         <MessageTiming />
       </div>
     </MessagePrimitive.Root>
@@ -1274,11 +1266,14 @@ const UserMessage: FC = () => {
       <UserMessageAttachments />
 
       <div className="aui-user-message-content-wrapper relative col-start-2 min-w-0">
-        <div className="aui-user-message-content peer bg-muted text-foreground rounded-xl px-4 py-2 wrap-break-word empty:hidden">
+        <div className={cn("aui-user-message-content peer text-foreground wrap-break-word empty:hidden", BUBBLE, "max-w-[min(100%,720px)]")}>
           <MessagePrimitive.Quote>
             {(quote) => <QuoteBlock {...quote} />}
           </MessagePrimitive.Quote>
           <MessagePrimitive.Parts components={{ Text: DirectiveText }} />
+        </div>
+        <div className="mt-1 flex justify-end opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100 [.aui_user-message-root:hover_&]:opacity-100">
+          <ScopedMessageReactions />
         </div>
         <div className="aui-user-action-bar-wrapper absolute top-1/2 left-0 -translate-x-full -translate-y-1/2 pr-2 peer-empty:hidden">
           <UserActionBar />
@@ -1446,8 +1441,21 @@ const DebugSend: FC = () => {
 };
 
 export const Base: FC = () => {
+  const pathname = usePathname();
+  const page = pageForPathname(pathname);
+  const [firstRun, setFirstRun] = useState(false);
+  const [tour, setTour] = useState(false);
+
+  // First run is decided after mount so the server-rendered shell and the
+  // first client paint agree (localStorage is not available to the server).
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("qube-onboarding-completed")) setFirstRun(true);
+    } catch {}
+  }, []);
+
   return (
-    <div className="bg-muted text-foreground relative flex h-full w-full pl-2">
+    <div className="bg-muted text-foreground relative flex h-full w-full">
       <ChatErrorTopPopup />
       <SessionNotificationPopups />
       <ChatErrorWatcher />
@@ -1455,25 +1463,64 @@ export const Base: FC = () => {
       <ThreadUrlSync />
       <WorkspaceThreadReset />
       <DebugSend />
-      <ChatSearchDialog />
-      <div data-tauri-no-drag-region>
-        <Sidebar />
+      <UnreadWatcher />
+      <VoiceWatcher />
+      <div data-tauri-no-drag-region className="h-full shrink-0">
+        <AppSidebar />
       </div>
-      <div data-tauri-no-drag-region className="flex min-w-0 flex-1 flex-col overflow-hidden md:pl-0 relative">
+      <div data-tauri-no-drag-region className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex min-w-0 flex-1 gap-2 overflow-hidden p-2">
-          <div className="bg-background flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl [&_main]:overflow-hidden relative"
-          >
-            <ChatTitle />
-            <main className="min-h-0 flex-1">
-              <Thread />
-            </main>
+          <div className="bg-background relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl [&_main]:overflow-hidden">
+            {page === "chat" ? (
+              <>
+                <ChatHeader>
+                  <span data-tour="model">
+                    <ModelPicker />
+                  </span>
+                </ChatHeader>
+                <main className="min-h-0 flex-1">
+                  <Thread />
+                </main>
+              </>
+            ) : page === "apps" ? (
+              <Suspense fallback={null}>
+                <AppsPage />
+              </Suspense>
+            ) : page === "providers" ? (
+              <Suspense fallback={null}>
+                <ProvidersPage />
+              </Suspense>
+            ) : page === "settings" ? (
+              <SettingsPage />
+            ) : page === "schedule" ? (
+              <SchedulePage />
+            ) : page === "goals" ? (
+              <GoalsPage />
+            ) : page === "vault" ? (
+              <VaultPage />
+            ) : (
+              <ChatEmptyState />
+            )}
           </div>
-          <BrowserPanel />
-          <HtmlPanel />
+          {page === "chat" ? (
+            <>
+              <BrowserPanel />
+              <HtmlPanel />
+            </>
+          ) : null}
         </div>
       </div>
       <ArtifactPopup />
       <ConnectorConnectDialog />
+      {firstRun ? (
+        <FirstRun
+          onDone={() => {
+            setFirstRun(false);
+            setTour(true);
+          }}
+        />
+      ) : null}
+      {tour ? <Tour onDone={() => setTour(false)} /> : null}
     </div>
   );
 };

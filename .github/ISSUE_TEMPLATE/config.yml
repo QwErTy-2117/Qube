@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/QwErTy-2117/Qube/discussions
+    about: Ask questions and discuss broader ideas (enable Discussions first if the link 404s).

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAskUserPoller } from "@/components/assistant-ui/ask-user-prompt";
+import { AgentGutter } from "@/components/chat/message-bubble";
 
 type PerQuestionState = {
   selected: Set<string>;
@@ -122,15 +123,20 @@ export const QuestionPanel: FC<{ fallback?: ReactNode; threadId?: string }> = ({
   return (
     <>
       {fallback ? <div className="hidden">{fallback}</div> : null}
-      <div
-        data-slot="aui_question-panel"
-        className="w-full overflow-hidden rounded-2xl border border-border bg-background shadow-lg"
-      >
+      <div className="flex w-full items-start gap-2" data-slot="aui_question-card">
+        <AgentGutter className="mb-0 mt-1" />
+        <div
+          data-slot="aui_question-panel"
+          className="w-full overflow-hidden rounded-[18px] border border-border bg-background shadow-lg"
+        >
         {/* Header — static; the panel stays open until answered. */}
         <div className="flex w-full items-center gap-2.5 bg-background px-4 py-2.5 text-left">
           <HelpCircleIcon className="size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
-            Question {safeIndex + 1} of {questions.length}
+          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
+            Qube needs an answer
+          </span>
+          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+            {safeIndex + 1}/{questions.length}
           </span>
         </div>
 
@@ -266,6 +272,7 @@ export const QuestionPanel: FC<{ fallback?: ReactNode; threadId?: string }> = ({
             </div>
             )}
           </div>
+        </div>
         </div>
       </div>
     </>

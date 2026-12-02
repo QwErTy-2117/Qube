@@ -578,6 +578,108 @@ export function createPiAgentTools(ctx: AgentToolsContext): Record<string, any> 
     },
   });
 
+  // manage_goals — the user's standing goals and the tasks under them.
+  //
+  // This is the explicit path: the user says "add a goal", a session works on
+  // one, or a chat plan needs to attach to it. TodoWrite also links a plan to a
+  // goal (its `goal` argument), but the Goals page is driven from here.
+  const manage_goals = tool({
+    description:
+      "Manage the user's goals and the tasks under them. A goal is what the user wants; a task is one step of it. " +
+      "Actions: list (goals with their tasks), add (title, optional doneCriteria), complete, drop, add_task (goalId, title), set_task_status (taskId, status), remove_task (taskId). " +
+      "Goals never repeat: adding a goal whose title matches a live one merges into it and reports created=false, so check list first and merge rather than inventing a near-duplicate. " +
+      "Tasks are the agent's job to add while working a goal; similar tasks may exist under different goals, but a task is never repeated inside one goal. " +
+      "Use this when the user describes a goal to keep, or when you finish a step of a standing goal. Returns JSON.",
+    inputSchema: z.object({
+      action: z
+        .enum(["list", "add", "complete", "drop", "add_task", "set_task_status", "remove_task"])
+        .describe("Action to perform"),
+      goalId: z.string().optional().describe("Goal id for complete/drop/add_task"),
+      title: z.string().optional().describe("Goal title for add, or task title for add_task"),
+      doneCriteria: z.string().optional().describe("How the user will know the goal is done (add only)"),
+      taskId: z.string().optional().describe("Task id for set_task_status/remove_task"),
+      status: z
+        .enum(["open", "in_progress", "done", "dropped"])
+        .optional()
+        .describe("New status for set_task_status"),
+    }),
+    execute: async (args: {
+      action: string;
+      goalId?: string;
+      title?: string;
+      doneCriteria?: string;
+      taskId?: string;
+      status?: "open" | "in_progress" | "done" | "dropped";
+    }) => {
+      try {
+        const goals = await import("@/lib/goals/store");
+        switch (args.action) {
+          case "list": {
+            const items = await goals.listGoals({ status: "live" });
+            return JSON.stringify({
+              goals: items.slice(0, 50).map((goal) => ({
+                id: goal.id,
+                title: goal.topic,
+                status: goal.status,
+                doneCriteria: goal.doneCriteria,
+                tasks: goal.tasks.map((task) => ({ id: task.id, title: task.title, status: task.status })),
+              })),
+            });
+          }
+          case "add": {
+            const title = String(args.title || "").trim();
+            if (!title) return JSON.stringify({ error: "title is required to add a goal" });
+            const { goal, created } = await goals.addGoal({
+              title,
+              doneCriteria: args.doneCriteria,
+              source: background ? "agent" : "chat",
+            });
+            return JSON.stringify({
+              goal: { id: goal.id, title: goal.topic, status: goal.status },
+              created,
+              note: created
+                ? "Goal added."
+                : "A live goal with this title already existed; the existing one was used instead of creating a duplicate.",
+            });
+          }
+          case "complete":
+          case "drop": {
+            if (!args.goalId) return JSON.stringify({ error: "goalId is required" });
+            const status = args.action === "complete" ? "done" : "dropped";
+            const ok = await goals.setGoalStatus(args.goalId, status);
+            return JSON.stringify(ok ? { ok: true, status } : { error: "Goal not found" });
+          }
+          case "add_task": {
+            if (!args.goalId) return JSON.stringify({ error: "goalId is required" });
+            const title = String(args.title || "").trim();
+            if (!title) return JSON.stringify({ error: "title is required to add a task" });
+            const { task, created } = await goals.addGoalTask(args.goalId, {
+              title,
+              source: background ? "secondary" : "chat",
+              status: args.status,
+            });
+            if (!task) return JSON.stringify({ error: "Goal not found or task limit reached" });
+            return JSON.stringify({ task: { id: task.id, title: task.title, status: task.status }, created });
+          }
+          case "set_task_status": {
+            if (!args.taskId || !args.status) return JSON.stringify({ error: "taskId and status are required" });
+            const ok = await goals.setGoalTaskStatus(args.taskId, args.status);
+            return JSON.stringify(ok ? { ok: true } : { error: "Task not found" });
+          }
+          case "remove_task": {
+            if (!args.taskId) return JSON.stringify({ error: "taskId is required" });
+            const ok = await goals.removeGoalTask(args.taskId);
+            return JSON.stringify(ok ? { ok: true } : { error: "Task not found" });
+          }
+          default:
+            return JSON.stringify({ error: `Unknown action: ${args.action}` });
+        }
+      } catch (e: any) {
+        return JSON.stringify({ error: e?.message || String(e) });
+      }
+    },
+  });
+
   void threadId;
-  return { schedule_task, update_heartbeat, ask_user, heartbeat_work, track_announcement };
+  return { schedule_task, update_heartbeat, ask_user, heartbeat_work, track_announcement, manage_goals };
 }

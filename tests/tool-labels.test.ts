@@ -26,6 +26,7 @@ const REGISTERED_TOOLS = [
   "ask_user",
   "schedule_task",
   "update_heartbeat",
+  "manage_goals",
   "list_sessions",
   "read_session_summary",
   "read_session",

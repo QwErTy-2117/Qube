@@ -148,6 +148,23 @@ flowchart TD
   `lib/pi/harness.ts`) and in-page actions of the built-in browser service.
   See the [maintainability audit](./maintainability-audit.md).
 
+## Sessions
+
+Qube has exactly one user-facing session: the conversation at `/`. Every turn of
+it is labelled `main` and can only see what belongs to the user — their memory,
+their goals, and the results background sessions have delivered.
+
+Everything else runs as a `secondary` session: scheduled task runs, the periodic
+check-in, and unrelated side work. Those sessions get the background half of the
+context (durable work, approvals, schedule recap) and never see the delivery
+half. The split lives in `lib/pi/session-role.ts`, and `buildMemoryContext`
+selects briefs by role, so a background brief cannot leak into a chat turn by
+accident. A test drives the real stores and asserts the chat context contains no
+heartbeat, schedule, work, approval or suggestion blocks.
+
+This is what keeps a short question short: the main turn is answering, not
+maintaining three background ledgers it was handed by mistake.
+
 ## Background work
 
 `instrumentation.ts` calls `ensureSchedulerStarted()` when the Node server

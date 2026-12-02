@@ -85,8 +85,8 @@ describe("announcement lifecycle (announce exactly once)", () => {
   });
 });
 
-describe("brief injection (weave-in directive)", () => {
-  it("buildHeartbeatBrief includes pending announcements with the directive", async () => {
+describe("brief injection (delivery directive)", () => {
+  it("buildHeartbeatBrief includes pending announcements with the delivery directive", async () => {
     const taskId = `t-brief-${Date.now()}`;
     const rec = await recordAnnouncement({ taskId, taskName: "Daily AI News Report", output: REPORT });
     assert.ok(rec);
@@ -94,8 +94,10 @@ describe("brief injection (weave-in directive)", () => {
     const brief = await buildHeartbeatBrief();
     assert.ok(brief.announcementsBlock, "expected an announcements block");
     assert.match(brief.announcementsBlock!, /pending_announcements/);
-    assert.match(brief.announcementsBlock!, /MUST mention EACH item in this same reply/);
-    assert.match(brief.announcementsBlock!, /one reply, one voice/);
+    assert.match(brief.announcementsBlock!, /BACKGROUND RESULTS/);
+    assert.match(brief.announcementsBlock!, /one voice, one reply/);
+    assert.match(brief.announcementsBlock!, /not how the work was done/);
+    assert.doesNotMatch(brief.announcementsBlock!, /even for a plain "hi"/);
     assert.doesNotMatch(brief.announcementsBlock!, /MUST open your next reply/);
     assert.doesNotMatch(brief.announcementsBlock!, /BEFORE answering/);
     assert.doesNotMatch(brief.announcementsBlock!, /lead with the news/);

@@ -11,6 +11,9 @@ type WorkspaceState = {
   selections: WorkspaceSelection[];
   width: number;
   minimized: boolean;
+  /** Agent browser expanded within the chat area (sidebar stays visible). */
+  browserExpanded: boolean;
+  setBrowserExpanded: (v: boolean) => void;
   openWorkspace: (a: WorkspaceArtifact) => void;
   closeWorkspace: () => void;
   setMinimized: (v: boolean) => void;
@@ -41,6 +44,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   selections: [],
   width: typeof window !== "undefined" ? loadWidth() : 480,
   minimized: false,
+  browserExpanded: false,
+  setBrowserExpanded: (v) => set({ browserExpanded: v }),
   openWorkspace: (a) =>
     set((s) => {
       const exists = s.tabs.find((t) => t.id === a.id);

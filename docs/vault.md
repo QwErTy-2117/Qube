@@ -1,6 +1,6 @@
 # Vault
 
-The Vault is Qube's local secret store: a tab in **Settings** where you keep
+The Vault is Qube's local secret store: the **Vault** section in the sidebar where you keep
 payment cards, logins, API keys and contacts. It works like a mini password
 manager inside the app — for example, so Qube can look up which card or API
 key belongs to which service, or so you have one place to check your saved
@@ -8,8 +8,8 @@ details without leaving your machine.
 
 ## Opening it
 
-Open **Settings** (the gear in the app) and choose the **Vault** tab, next to
-**Tasks**.
+Open **Vault** in the sidebar (the vault icon that opens on hover), between
+**Goals** and **Settings**.
 
 ## What you can store
 

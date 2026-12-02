@@ -1,34 +1,48 @@
-# Connected apps (connectors)
+# Apps
 
-Connectors let Qube work directly inside the apps you already use — reading
-an inbox, creating a calendar event, posting to Slack, filing a GitHub issue —
-using that app's normal sign-in. There are no bot tokens to create by hand.
+Apps let Qube work directly inside the services you already use — reading an
+inbox, creating a calendar event, posting to Slack, filing a GitHub issue —
+from the **Apps** section in the sidebar. The page is a marketplace: featured
+first-party integrations at the top, the full catalog below, each with its
+own detail page.
 
-## Which apps are supported
+## First-party integrations
 
-Connectors are provided through [Composio](https://composio.dev/), an
-integration service that handles each app's sign-in and API. Qube highlights
-a curated set of connectors:
+Three apps are built directly into Qube and have dedicated detail pages:
+
+- **GitHub** — sign in with the browser device flow (copy a code to
+  github.com/login/device) or a personal access token. Qube shows your
+  account, lists the repositories it can see (with private badges), and uses
+  the GitHub API directly. No integration partner in the middle.
+- **Telegram** — create a bot with @BotFather, paste its token, and Qube
+  validates it and connects.
+- **WhatsApp** — link Qube as a companion device (the same way WhatsApp Web
+  pairs). The bridge must be available on the machine for linking to
+  complete; the page tells you honestly when it is not configured.
+
+## The catalog (via Composio)
+
+The remaining apps are provided through [Composio](https://composio.dev/), an
+integration service that handles each app's sign-in and API:
 
 - **Google** (one connection): Gmail, Google Calendar, Google Drive
 - **Team chat:** Slack
-- **Development:** GitHub
 - **Notes and docs:** Notion
 - **Project management:** Linear, Jira, Trello, Asana
 - **Data and CRM:** Airtable, HubSpot
 - **Files and design:** Dropbox, Canva
 - **Social and video:** Reddit, YouTube
 
-**Settings → Connectors** has a search box and may also list other apps that
-are configured in the Composio project behind the API key. The agent loads
-tools for every app you actually connect — the curated list only controls
-which apps Qube features by default, not which connected apps the agent can
-use.
+The catalog may also list other apps that are configured in the Composio
+project behind the API key. The agent loads tools for every app you actually
+connect — the curated list only controls which apps Qube features by default,
+not which connected apps the agent can use.
 
 ## Connecting an app
 
-1. Open **Settings → Connectors** (or the connectors step in onboarding).
-2. Pick an app and choose connect. Your system browser opens the provider's
+1. Open **Apps** in the sidebar (or the apps step in onboarding) and pick an
+   app.
+2. Choose connect. Your system browser opens the provider's
    normal OAuth sign-in page — log in and approve access there.
 3. The browser hands you back to Qube automatically (the desktop app
    registers a `qube://` deep link), and Qube checks whether the connection
@@ -42,7 +56,9 @@ cannot always be closed automatically, so you may need to close the return
 screen yourself. In a web-only session, the return screen instead directs you
 back to your existing Qube tab.
 
-Sign in once per app. Credentials stay with the provider and Composio; Qube
+Sign in once per app. For first-party apps (GitHub, Telegram, WhatsApp) the
+credentials are stored only on your machine, in the local memory directory.
+For Composio apps, credentials stay with the provider and Composio; Qube
 works with the resulting connection and never asks you to paste a password
 into the chat.
 
@@ -63,8 +79,9 @@ Talking to Composio requires an API key.
   built-in key and your own — a private key is useful for higher limits or a
   dedicated Composio project.
 
-You can disconnect an app at any time in the same settings screen;
-disconnecting deletes the connected account at Composio.
+You can disconnect an app at any time from its detail page. For first-party
+apps this deletes the locally stored credentials immediately; for Composio
+apps disconnecting deletes the connected account at Composio.
 
 **Hard Reset does not disconnect your apps at Composio** — it only forgets the
 local ID. To revoke access, disconnect the apps first, or remove Qube/Composio
@@ -86,8 +103,8 @@ Qube follows a read-first rule:
   review; sending or deleting a draft does not.
 - **Destructive actions** — deleting items, merging pull requests, closing
   issues — are blocked entirely unless you turn on **Destructive actions** in
-  **Settings → Advanced → Heartbeat and Task → Configure**.
-- If you switch on **Auto-approve actions** in the same dialog, allowed
+  **Settings → Agents**.
+- If you switch on **Auto-approve actions** in **Settings → Agents**, allowed
   sensitive actions run without the review.
 - If you deny an action, Qube is instructed to say so in one sentence and
   continue with a draft or an in-workspace alternative rather than retrying.
@@ -117,5 +134,5 @@ This mirrors the local file rules — see
 - “Pull new leads from Gmail into a spreadsheet with name, date and status.”
 
 If a task names an app that isn't connected, Qube says so once, points you to
-**Settings → Connectors**, and offers the closest file- or web-based
+the **Apps** page, and offers the closest file- or web-based
 alternative instead of pretending it has access.

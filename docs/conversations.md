@@ -9,7 +9,7 @@ steer it.
 
 When you send a message, Qube works in a loop: plan → act → verify → repeat,
 up to 60 tool steps in a single pass. If the job is not finished when a pass
-ends — for example goals on the checklist are still open — it silently
+ends — for example goals on the Goals page are still open — it silently
 continues with another pass (up to eight continuation rounds), and it can run
 up to two extra verification passes to check its own work, rather than handing
 you a half-done result. A single message can run for up to five minutes.
@@ -29,9 +29,14 @@ During the run you will see:
 
 - **Plain-language activity cards** — “searching the web”, “writing a
   document”, “checking your calendar” — never raw tool names.
-- **The goals panel** — a floating checklist for multi-step work. Each item
-  moves through pending, in progress, and completed so you always know where
-  the job stands.
+- **Session events** — quiet in-transcript notes when background work
+  finishes (a goal advanced, a routine ran, a question needs you). Background
+  work never interrupts the conversation.
+- **The Goals page** — a to-do list of the outcomes you asked for, one row
+  per goal with a checkbox on the right. Expand a row to see the tasks the
+  agent broke the goal into and their live progress. Tasks are managed by
+  the agent — you never create or edit them directly, and there is no Tasks
+  page anywhere in the app.
 - **Approval cards** — for sensitive actions the invisible self-review is
   not sure about. See [Permissions and privacy](./permissions-privacy.md).
 - **File cards** — finished documents, spreadsheets, presentations and images
@@ -93,9 +98,10 @@ as a page of links.
 ## Chat history and search
 
 Every conversation is saved locally with an auto-generated title (you can
-rename it). The sidebar lists past chats, and **Search chats** (the magnifier
-or `⌘K`/`Ctrl+K`) searches their contents, so “that presentation from three
-weeks ago” is retrievable. Qube can also read past chats itself when relevant
+rename it). The main chat is one continuous conversation — the sidebar has no
+thread list. **Search chats** (`Cmd+K` / `Ctrl+K`) searches past
+conversations, so “that presentation from three weeks ago” is retrievable.
+Qube can also read past chats itself when relevant
 — see [Memory and skills](./memory-and-skills.md).
 
 ## Long conversations: automatic compaction

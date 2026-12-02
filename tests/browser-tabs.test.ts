@@ -11,19 +11,34 @@ import { join } from "node:path";
 
 const ROOT = process.cwd();
 const live = readFileSync(join(ROOT, "lib/browser/tabs-live.ts"), "utf8");
+const server = readFileSync(join(ROOT, "lib/browser/tabs-server.ts"), "utf8");
+const route = readFileSync(join(ROOT, "app/api/browser/tabs/route.ts"), "utf8");
 const panel = readFileSync(join(ROOT, "components/workspace/BrowserPanel.tsx"), "utf8");
 const strip = readFileSync(join(ROOT, "components/workspace/BrowserTabStrip.tsx"), "utf8");
 
 describe("browser tab list", () => {
-  it("reads Chromium's own target list", () => {
-    assert.match(live, /\/json\/list/);
-    assert.match(live, /getBrowserBaseUrl/);
+  it("reads Chromium's own target list on the server", () => {
+    assert.match(server, /\/json\/list/);
+    assert.match(server, /getBrowserBaseUrl/);
+  });
+
+  it("serves the list to the client through the API route", () => {
+    assert.match(route, /fetchBrowserTabs/);
+    assert.match(route, /runtime = "nodejs"/);
+  });
+
+  it("keeps the client module out of the server-only graph", () => {
+    // The tab strip is a client component; if tabs-live ever imports
+    // managed-chrome again the Turbopack build fails on node:child_process.
+    assert.doesNotMatch(live, /managed-chrome/);
+    assert.doesNotMatch(live, /getBrowserBaseUrl/);
+    assert.match(live, /\/api\/browser\/tabs/);
   });
 
   it("drops non-documents and internal pages", () => {
-    assert.match(live, /target\.type !== "page"/);
-    assert.ok(live.includes("https?"), "only http(s) documents are listed");
-    assert.ok(live.includes("localhost"), "internal hosts are dropped");
+    assert.match(server, /target\.type !== "page"/);
+    assert.ok(server.includes("https?"), "only http(s) documents are listed");
+    assert.ok(server.includes("localhost"), "internal hosts are dropped");
   });
 
   it("caches briefly so a re-render does not re-hit the sidecar", () => {
@@ -32,6 +47,7 @@ describe("browser tab list", () => {
   });
 
   it("never throws when the browser is down", () => {
+    assert.match(server, /catch \{\s*tabs = \[\];/);
     assert.match(live, /catch \{\s*tabs = \[\];/);
   });
 
@@ -41,7 +57,8 @@ describe("browser tab list", () => {
   });
 
   it("switches the agent's target when a chip is clicked", () => {
-    assert.match(panel, /browserActivateTab\(tab\.id\)/);
+    assert.match(panel, /\/api\/browser\/activate/);
+    assert.match(panel, /targetId: tab\.id/);
     assert.match(strip, /role="tablist"/);
     assert.match(strip, /aria-selected=\{tab\.active\}/);
     assert.match(strip, /onSelect\(tab\)/);

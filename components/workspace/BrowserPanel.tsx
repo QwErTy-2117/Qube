@@ -502,8 +502,13 @@ export function BrowserPanel() {
           <BrowserTabStrip
             refreshKey={liveUrl}
             onSelect={(tab) => {
-              void import("@/lib/pi/computer-use")
-                .then(({ browserActivateTab }) => browserActivateTab(tab.id))
+              // Through the API route: computer-use touches Node built-ins
+              // that cannot be bundled for the browser.
+              void fetch("/api/browser/activate", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ targetId: tab.id }),
+              })
                 .then(() => {
                   setNavUrl(tab.url);
                   setLiveUrlIfChanged(tab.url);

@@ -1,0 +1,379 @@
+/*
+ * Qube design tokens — OpenBot's exact colour palette.
+ *
+ * The `--openbot-*` layer mirrors nightly-labs/openbot `packages/brand/src/tokens.css`
+ * and `tokens-light.css` value-for-value. The `--qube-*` mapping layer projects
+ * those tokens onto the app-wide shadcn variables (`--background`, `--primary`,
+ * `--muted`, …) so every existing component inherits OpenBot's palette through
+ * one shared system. The Qube mascot keeps its own fixed colours (see
+ * components/chat/mascot) and is intentionally NOT themed from this file.
+ */
+
+/* ---------------------------------------------------------------------------
+ * OpenBot primitives — dark (default desktop surface)
+ * ------------------------------------------------------------------------- */
+:root {
+  /* Canvas + frames */
+  --openbot-bg-native-canvas: #141414;
+  --openbot-bg-native-sidebar: #141414;
+  --openbot-bg-sheet: #141414;
+  --openbot-bg-grouped: #212121;
+  --openbot-text-grouped-secondary: #96969b;
+  --openbot-border-grouped: #333335;
+  --openbot-radius-grouped: 16px;
+  --openbot-bg-canvas: #1a1a1a;
+  --openbot-bg-frame: #0d0d0d;
+  --openbot-bg-sheet-inset: #101010;
+  --openbot-bg-sidebar: #1a1a1a;
+  --openbot-marketplace-detail-bg: #111111;
+  --openbot-bg-surface: #212121;
+  --openbot-bg-surface-raised: #242424;
+  --openbot-bg-control: #212121;
+  --openbot-bg-control-hover: #242424;
+  --openbot-bg-control-active: #2a2a2a;
+  --openbot-tabs-bar-bg: #212121;
+  --openbot-tabs-pill-bg: #2a2a2a;
+  --openbot-bg-overlay: rgba(26, 26, 26, 0.92);
+  --openbot-dialog-overlay: rgba(0, 0, 0, 0.1);
+  --openbot-dialog-ring: rgba(255, 255, 255, 0.1);
+  --openbot-bg-glass: rgba(33, 33, 33, 0.76);
+
+  /* Glass */
+  --openbot-glass-surface: rgba(255, 255, 255, 0.07);
+  --openbot-glass-surface-hover: rgba(255, 255, 255, 0.11);
+  --openbot-glass-border: rgba(255, 255, 255, 0.18);
+  --openbot-glass-highlight: rgba(255, 255, 255, 0.12);
+  --openbot-glass-shadow: rgba(0, 0, 0, 0.28);
+
+  /* Borders */
+  --openbot-border: rgba(255, 255, 255, 0.035);
+  --openbot-border-strong: rgba(255, 255, 255, 0.045);
+  --openbot-image-outline: rgba(255, 255, 255, 0.1);
+  --openbot-border-focus: var(--openbot-text-muted);
+  --openbot-hover: rgba(255, 255, 255, 0.06);
+
+  /* Text */
+  --openbot-text-primary: #ffffff;
+  --openbot-text-secondary: #dcdcdc;
+  --openbot-text-muted: #979797;
+  --openbot-text-dim: #6a6a6a;
+  --openbot-text-readable: rgba(255, 255, 255, 0.52);
+  --openbot-text-placeholder: #bfbfbf;
+  --openbot-text-on-accent: #ffffff;
+  --openbot-text-on-status: #07130c;
+  --openbot-settings-text-muted: rgba(255, 255, 255, 0.59);
+
+  /* Actions */
+  --openbot-action: #f0f0f0;
+  --openbot-action-foreground: #141414;
+
+  /* Accent */
+  --openbot-accent: #007cf7;
+  --openbot-accent-hover: #1f8fff;
+  --openbot-accent-text: #42a0ff;
+  --openbot-accent-soft: rgba(0, 124, 247, 0.16);
+  --openbot-accent-strong: rgba(0, 124, 247, 0.34);
+
+  /* Providers */
+  --openbot-provider-claude: #d97757;
+  --openbot-provider-antigravity: #8e75b2;
+
+  /* Status */
+  --openbot-success: #31cf76;
+  --openbot-success-text: #31cf76;
+  --openbot-success-soft: rgba(49, 207, 118, 0.12);
+  --openbot-success-wash: rgba(49, 207, 118, 0.045);
+  --openbot-warning: #ff9412;
+  --openbot-warning-text: #ff9412;
+  --openbot-warning-soft: rgba(255, 148, 18, 0.12);
+  --openbot-approval-badge-soft: rgba(255, 148, 18, 0.18);
+  --openbot-danger: #fd2f3b;
+  --openbot-danger-hover: #fd5d67;
+  --openbot-danger-text: #ff6069;
+  --openbot-danger-soft: rgba(253, 47, 59, 0.16);
+  --openbot-danger-soft-hover: rgba(253, 47, 59, 0.28);
+  --openbot-danger-focus: rgba(253, 47, 59, 0.4);
+  --openbot-danger-border: rgba(253, 47, 59, 0.5);
+
+  /* Question / badges */
+  --openbot-question-option: #6bc7d9;
+  --openbot-question-option-soft: rgba(107, 199, 217, 0.14);
+  --openbot-question-option-hover: rgba(107, 199, 217, 0.2);
+  --openbot-question-option-pressed: rgba(107, 199, 217, 0.26);
+  --openbot-question-badge-text: #8bdee8;
+  --openbot-question-badge-soft: rgba(107, 199, 217, 0.16);
+  --openbot-message-badge-text: #91c8ff;
+  --openbot-message-badge-soft: rgba(116, 185, 255, 0.16);
+  --openbot-badge-new: #ff1e5e;
+  --openbot-badge-new-soft: rgba(255, 30, 94, 0.16);
+  --openbot-unread-surface: #74b9ff;
+  --openbot-unread-text: #07131f;
+
+  /* Files */
+  --openbot-file-blue: #74b9ff;
+  --openbot-file-blue-soft: rgba(116, 185, 255, 0.14);
+  --openbot-file-yellow: #ff9412;
+  --openbot-file-yellow-soft: rgba(255, 148, 18, 0.12);
+  --openbot-file-orange: #f0a06a;
+  --openbot-file-orange-soft: rgba(240, 160, 106, 0.14);
+  --openbot-file-teal: #6bc7d9;
+  --openbot-file-teal-soft: rgba(107, 199, 217, 0.14);
+  --openbot-file-green: #31cf76;
+  --openbot-file-green-soft: rgba(49, 207, 118, 0.12);
+  --openbot-file-red: #fd2f3b;
+  --openbot-file-red-soft: rgba(253, 47, 59, 0.16);
+  --openbot-file-pink: #d98ac9;
+  --openbot-file-pink-soft: rgba(217, 138, 201, 0.14);
+  --openbot-file-default: #42a0ff;
+  --openbot-file-default-soft: rgba(0, 124, 247, 0.14);
+
+  /* Tables + shadows */
+  --openbot-data-table-border: #303030;
+  --openbot-data-table-header-text: #a1a1a1;
+  --openbot-data-table-text: #f5f5f5;
+  --openbot-data-table-ring: rgba(255, 255, 255, 0.12);
+  --openbot-shadow-popover-ambient: rgba(0, 0, 0, 0.1);
+  --openbot-shadow-dialog: rgba(0, 0, 0, 0.48);
+  --openbot-shadow-menu: rgba(0, 0, 0, 0.45);
+  --openbot-shadow-raised: 0 12px 32px var(--openbot-shadow-popover-ambient);
+  --openbot-shadow-card: 0 0 0 transparent;
+  --openbot-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --openbot-focus-ring: 0 0 0 1px var(--openbot-border-focus);
+
+  /* Geometry */
+  --openbot-radius-xs: 4px;
+  --openbot-radius-sm: 6px;
+  --openbot-radius-md: 8px;
+  --openbot-radius-lg: 12px;
+  --openbot-radius-card: 14px;
+  --openbot-radius-xl: 20px;
+  --openbot-radius-bubble: 22px;
+  --openbot-radius-bubble-inset: calc(var(--openbot-radius-bubble) - var(--openbot-space-3) - 1px);
+  --openbot-radius-modal: 30px;
+  --openbot-radius-pill: 999px;
+  --openbot-control-xs: 24px;
+  --openbot-control-sm: 28px;
+  --openbot-control-md: 32px;
+  --openbot-control-lg: 36px;
+  --openbot-control-xl: 40px;
+
+  /* Space + type */
+  --openbot-space-0-5: 2px;
+  --openbot-space-1: 4px;
+  --openbot-space-1-5: 6px;
+  --openbot-space-2: 8px;
+  --openbot-space-3: 12px;
+  --openbot-space-4: 16px;
+  --openbot-space-6: 24px;
+  --openbot-space-8: 32px;
+  --openbot-text-sm: 13px;
+  --openbot-text-md: 14px;
+  --openbot-text-lg: 15px;
+  --openbot-text-xl: 16px;
+  --openbot-text-2xl: 18px;
+  --openbot-text-3xl: 24px;
+
+  /* Motion */
+  --openbot-duration-fast: 120ms;
+  --openbot-duration-normal: 160ms;
+  --openbot-duration-slow: 200ms;
+  --openbot-duration-overlay: 240ms;
+  --openbot-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --openbot-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Chat rhythm */
+  --openbot-chat-entry-gap: var(--openbot-space-3);
+  --openbot-chat-marker-gap: var(--openbot-space-1);
+  --openbot-chat-marker-height: var(--openbot-control-xs);
+
+  /* Felt mascot reference palette (OpenBot) — NOT used for the Qube mascot */
+  --openbot-felt-plum-top: rgb(112 80 131);
+  --openbot-felt-plum-bottom: rgb(74 40 92);
+  --openbot-felt-raspberry-top: rgb(245 32 112);
+  --openbot-felt-raspberry-bottom: rgb(180 6 65);
+  --openbot-felt-amber-top: rgb(255 149 17);
+  --openbot-felt-amber-bottom: rgb(203 104 12);
+  --openbot-felt-cream: #f6efe2;
+  --openbot-felt-cream-stroke: #efe4d2;
+  --openbot-logo-production: #d6adf2;
+  --openbot-logo-eye: #040007;
+}
+
+/* ---------------------------------------------------------------------------
+ * OpenBot primitives — light
+ * ------------------------------------------------------------------------- */
+.light,
+:root.light {
+  color-scheme: light;
+
+  --openbot-bg-canvas: #f5f5f6;
+  --openbot-bg-frame: #e8e8eb;
+  --openbot-bg-sidebar: #f5f5f6;
+  --openbot-bg-native-sidebar: #f5f5f6;
+  --openbot-bg-sheet: #ffffff;
+  --openbot-bg-sheet-inset: #f0f0f2;
+  --openbot-bg-grouped: #ffffff;
+  --openbot-text-grouped-secondary: #6b6b70;
+  --openbot-border-grouped: #e3e3e6;
+  --openbot-marketplace-detail-bg: #ececee;
+  --openbot-bg-surface: #ffffff;
+  --openbot-bg-surface-raised: #fcfcfc;
+  --openbot-bg-control: #ffffff;
+  --openbot-bg-control-hover: #f0f0f2;
+  --openbot-bg-control-active: #e8e8eb;
+  --openbot-tabs-bar-bg: #ececee;
+  --openbot-tabs-pill-bg: #ffffff;
+  --openbot-bg-overlay: rgba(245, 245, 246, 0.92);
+  --openbot-dialog-overlay: rgba(20, 20, 20, 0.12);
+  --openbot-dialog-ring: rgba(20, 20, 20, 0.1);
+  --openbot-bg-glass: rgba(255, 255, 255, 0.76);
+  --openbot-glass-surface: rgba(20, 20, 20, 0.04);
+  --openbot-glass-surface-hover: rgba(20, 20, 20, 0.07);
+  --openbot-glass-border: rgba(20, 20, 20, 0.12);
+  --openbot-glass-highlight: rgba(255, 255, 255, 0.6);
+  --openbot-glass-shadow: transparent;
+
+  --openbot-border: rgba(20, 20, 20, 0.07);
+  --openbot-border-strong: rgba(20, 20, 20, 0.1);
+  --openbot-image-outline: rgba(20, 20, 20, 0.1);
+  --openbot-hover: rgba(20, 20, 20, 0.05);
+
+  --openbot-text-primary: #141414;
+  --openbot-text-secondary: #3a3a3c;
+  --openbot-text-muted: #6b6b70;
+  --openbot-text-dim: #8e8e93;
+  --openbot-text-placeholder: #5c5c61;
+  --openbot-text-readable: rgba(20, 20, 20, 0.6);
+  --openbot-settings-text-muted: rgba(20, 20, 20, 0.6);
+
+  --openbot-accent-hover: #006ad4;
+  --openbot-accent-text: #0064c8;
+  --openbot-accent-soft: rgba(0, 124, 247, 0.12);
+  --openbot-accent-strong: rgba(0, 124, 247, 0.26);
+
+  --openbot-success: #1fa85a;
+  --openbot-success-text: #187a41;
+  --openbot-success-soft: rgba(31, 168, 90, 0.12);
+  --openbot-success-wash: rgba(31, 168, 90, 0.06);
+  --openbot-warning: #f08a00;
+  --openbot-warning-text: #9c5200;
+  --openbot-warning-soft: rgba(240, 138, 0, 0.14);
+  --openbot-approval-badge-soft: rgba(240, 138, 0, 0.18);
+  --openbot-danger: #e8222d;
+  --openbot-danger-hover: #f04a53;
+  --openbot-danger-text: #c0141d;
+  --openbot-danger-soft: rgba(232, 34, 45, 0.12);
+  --openbot-danger-soft-hover: rgba(232, 34, 45, 0.2);
+  --openbot-danger-focus: rgba(232, 34, 45, 0.36);
+  --openbot-danger-border: rgba(232, 34, 45, 0.45);
+
+  --openbot-question-option: #16849b;
+  --openbot-question-option-soft: rgba(22, 132, 155, 0.12);
+  --openbot-question-option-hover: rgba(22, 132, 155, 0.18);
+  --openbot-question-option-pressed: rgba(22, 132, 155, 0.24);
+  --openbot-question-badge-text: #0f6a7d;
+  --openbot-question-badge-soft: rgba(22, 132, 155, 0.14);
+  --openbot-message-badge-text: #0a5fb8;
+  --openbot-message-badge-soft: rgba(0, 124, 247, 0.12);
+  --openbot-badge-new: #e0004a;
+  --openbot-badge-new-soft: rgba(224, 0, 74, 0.12);
+
+  --openbot-file-blue: #1a66c4;
+  --openbot-file-blue-soft: rgba(31, 111, 209, 0.12);
+  --openbot-file-yellow: #9c5200;
+  --openbot-file-yellow-soft: rgba(240, 138, 0, 0.14);
+  --openbot-file-orange: #a8521a;
+  --openbot-file-orange-soft: rgba(181, 90, 31, 0.12);
+  --openbot-file-teal: #127589;
+  --openbot-file-teal-soft: rgba(22, 132, 155, 0.12);
+  --openbot-file-green: #187a41;
+  --openbot-file-green-soft: rgba(31, 168, 90, 0.12);
+  --openbot-file-red: #c0141d;
+  --openbot-file-red-soft: rgba(232, 34, 45, 0.12);
+  --openbot-file-pink: #a3478f;
+  --openbot-file-pink-soft: rgba(163, 71, 143, 0.12);
+  --openbot-file-default: #0064c8;
+  --openbot-file-default-soft: rgba(0, 124, 247, 0.12);
+
+  --openbot-data-table-border: #e3e3e6;
+  --openbot-data-table-header-text: #6b6b70;
+  --openbot-data-table-text: #1c1c1e;
+  --openbot-data-table-ring: rgba(20, 20, 20, 0.1);
+
+  --openbot-shadow-popover-ambient: transparent;
+  --openbot-shadow-dialog: transparent;
+  --openbot-shadow-menu: transparent;
+  --openbot-shadow-raised: 0 12px 32px var(--openbot-shadow-popover-ambient);
+  --openbot-shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------------------------------------------------------------------------
+ * Mapping layer — OpenBot palette projected onto Qube's app variables.
+ * Light theme is Qube's default (matches the existing defaultTheme="light").
+ * ------------------------------------------------------------------------- */
+:root {
+  --background: var(--openbot-bg-canvas);
+  --foreground: var(--openbot-text-primary);
+  --card: var(--openbot-bg-surface);
+  --card-foreground: var(--openbot-text-primary);
+  --popover: var(--openbot-bg-surface);
+  --popover-foreground: var(--openbot-text-primary);
+  --primary: var(--openbot-accent);
+  --primary-foreground: var(--openbot-text-on-accent);
+  --secondary: var(--openbot-bg-control);
+  --secondary-foreground: var(--openbot-text-primary);
+  --muted: var(--openbot-bg-control);
+  --muted-foreground: var(--openbot-text-muted);
+  --accent: var(--openbot-bg-control-hover);
+  --accent-foreground: var(--openbot-text-primary);
+  --destructive: var(--openbot-danger);
+  --destructive-foreground: #ffffff;
+  --border: var(--openbot-border);
+  --input: var(--openbot-border-strong);
+  --ring: var(--openbot-accent);
+  --sidebar: var(--openbot-bg-sidebar);
+  --sidebar-foreground: var(--openbot-text-primary);
+  --sidebar-accent: var(--openbot-bg-control-hover);
+  --sidebar-accent-foreground: var(--openbot-text-primary);
+  --sidebar-border: var(--openbot-border);
+  --sidebar-ring: var(--openbot-accent);
+  --radius: var(--openbot-radius-lg);
+
+  /* Qube-side aliases used across redesigned surfaces */
+  --qube-canvas: var(--openbot-bg-canvas);
+  --qube-frame: var(--openbot-bg-frame);
+  --qube-surface: var(--openbot-bg-surface);
+  --qube-surface-raised: var(--openbot-bg-surface-raised);
+  --qube-control: var(--openbot-bg-control);
+  --qube-control-hover: var(--openbot-bg-control-hover);
+  --qube-control-active: var(--openbot-bg-control-active);
+  --qube-sidebar: var(--openbot-bg-sidebar);
+  --qube-sheet-inset: var(--openbot-bg-sheet-inset);
+  --qube-border: var(--openbot-border);
+  --qube-border-strong: var(--openbot-border-strong);
+  --qube-text: var(--openbot-text-primary);
+  --qube-text-secondary: var(--openbot-text-secondary);
+  --qube-text-muted: var(--openbot-text-muted);
+  --qube-text-dim: var(--openbot-text-dim);
+  --qube-accent: var(--openbot-accent);
+  --qube-accent-hover: var(--openbot-accent-hover);
+  --qube-accent-text: var(--openbot-accent-text);
+  --qube-accent-soft: var(--openbot-accent-soft);
+  --qube-accent-strong: var(--openbot-accent-strong);
+  --qube-success: var(--openbot-success);
+  --qube-success-soft: var(--openbot-success-soft);
+  --qube-warning: var(--openbot-warning);
+  --qube-warning-soft: var(--openbot-warning-soft);
+  --qube-danger: var(--openbot-danger);
+  --qube-danger-soft: var(--openbot-danger-soft);
+  --qube-question-option: var(--openbot-question-option);
+  --qube-question-soft: var(--openbot-question-option-soft);
+  --qube-radius-card: var(--openbot-radius-card);
+  --qube-radius-bubble: var(--openbot-radius-bubble);
+  --qube-radius-modal: var(--openbot-radius-modal);
+  --qube-shadow-card: var(--openbot-shadow-card);
+  --qube-shadow-overlay: var(--openbot-shadow-overlay);
+  --qube-ease-out: var(--openbot-ease-out);
+  --qube-tour-label: var(--openbot-accent);
+  --qube-tour-label-ink: #ffffff;
+}

@@ -100,9 +100,14 @@ export async function buildMemoryContext(
       }
     } catch {}
     try {
-      const { buildGoalsBrief } = await import("@/lib/goals/store");
-      const goalsBlock = await buildGoalsBrief(5).catch(() => undefined);
-      if (goalsBlock) blocks.push(`## Goals — resume or close\n${goalsBlock}`);
+      const { buildGoalsBrief } = await import("@/lib/goals/goals");
+      const goalsBlock = await buildGoalsBrief(8).catch(() => undefined);
+      if (goalsBlock) blocks.push(`## Goals — the user's outcomes\n${goalsBlock}`);
+    } catch {}
+    try {
+      const { buildEventsBrief } = await import("@/lib/agent/session-events");
+      const eventsBlock = await buildEventsBrief(8).catch(() => undefined);
+      if (eventsBlock) blocks.push(eventsBlock);
     } catch {}
     return blocks.join("\n\n");
   } catch {

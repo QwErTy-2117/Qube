@@ -11,8 +11,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(process.cwd());
-const bubbles = readFileSync(join(ROOT, "components/chat/message-bubble.tsx"), "utf8");
-const base = readFileSync(join(ROOT, "components/examples/base.tsx"), "utf8");
+// Windows checkouts carry CRLF; the structural slices below match LF text.
+const bubbles = readFileSync(join(ROOT, "components/chat/message-bubble.tsx"), "utf8").replace(/\r\n/g, "\n");
+const base = readFileSync(join(ROOT, "components/examples/base.tsx"), "utf8").replace(/\r\n/g, "\n");
 
 function block(source: string, start: string, end: string): string {
   const from = source.indexOf(start);

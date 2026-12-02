@@ -22,7 +22,6 @@ const TOOLKIT_SLUGS: Record<string, string[]> = {
   airtable: ["airtable"],
   notion: ["notion"],
   slack: ["slack"],
-  github: ["github"],
   google: ["gmail", "googlecalendar", "googledrive"],
   hubspot: ["hubspot"],
   asana: ["asana"],

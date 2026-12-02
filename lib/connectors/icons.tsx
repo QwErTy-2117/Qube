@@ -22,6 +22,8 @@ import {
   SiGoogledrive,
   SiReddit,
   SiYoutube,
+  SiTelegram,
+  SiWhatsapp,
 } from "react-icons/si";
 
 /** Official Gmail (2020) mark — multicolor envelope, same as the home-page strip. */
@@ -145,6 +147,8 @@ export const CONNECTOR_ICONS: Record<string, React.ComponentType<{ size?: number
   canva: CanvaIcon,
   reddit: SiReddit,
   youtube: SiYoutube,
+  telegram: SiTelegram,
+  whatsapp: SiWhatsapp,
 };
 
 export function renderConnectorIcon(id: string, size: number = 24) {

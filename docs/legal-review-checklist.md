@@ -27,7 +27,7 @@ gaps a lawyer should look at.
 
 | # | Statement | Finding in the code |
 | --- | --- | --- |
-| 2.1 | Material changes will be announced "by showing a notice in the application" (Terms §17, Privacy §14). | Consent is stored once as `qube-terms-accepted` in browser local storage (`components/shared/onboarding-dialog.tsx`) with no version, so the app cannot tell which version a user accepted or prompt again. Updating the "Last updated" date or release notes is possible today; an in-app notice is not. |
+| 2.1 | Material changes will be announced "by showing a notice in the application" (Terms §17, Privacy §14). | Consent is stored once as `qube-terms-accepted` in browser local storage (`components/onboarding/first-run.tsx`) with no version, so the app cannot tell which version a user accepted or prompt again. Updating the "Last updated" date or release notes is possible today; an in-app notice is not. |
 | 2.2 | "Continued use … constitutes acceptance" of updated Terms. | Whether this is enforceable depends on jurisdiction, and on 2.1. |
 | 2.3 | "We may suspend or discontinue … your access" (Terms §16). | Qube has no accounts or server-side access control. The project can stop publishing releases, and the updater would stop offering updates, but an installed copy keeps working. |
 | 2.4 | Users can "edit memory entries" and view stored content (Privacy §9). | There is no memory viewer or editor in the current UI; the memory/session delete endpoints exist but no control opens them. Users can only edit or delete the JSON files while Qube is closed, or use Hard Reset. The Privacy Policy already says this. |

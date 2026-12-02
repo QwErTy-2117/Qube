@@ -1,131 +1,114 @@
-# Having conversations
+# The conversation
 
-Qube is an autonomous agent, not a chatbot that only suggests next steps. You
-describe the outcome; Qube plans, acts, verifies, and keeps going until the
-job is done. This page explains what you see during a conversation and how to
-steer it.
+Qube has one conversation. It is the app's home page, it keeps its history
+forever, and there is no chat list, no "new chat" button and no thread to
+switch to. Everything you ask is added to the same continuous session.
 
-## How a task runs
+## Why one session
 
-When you send a message, Qube works in a loop: plan → act → verify → repeat,
-up to 60 tool steps in a single pass. If the job is not finished when a pass
-ends — for example goals on the checklist are still open — it silently
-continues with another pass (up to eight continuation rounds), and it can run
-up to two extra verification passes to check its own work, rather than handing
-you a half-done result. A single message can run for up to five minutes.
+A personal assistant should remember what you asked yesterday without you
+repeating it. Separate chats break that: each one starts from nothing, and the
+assistant has to be reintroduced. One session removes the seams — the
+conversation is the memory, and the model sees it in order.
 
-```mermaid
-flowchart LR
-  You([Your message]) --> Plan[Plan]
-  Plan --> Act[Act with tools]
-  Act --> Verify{Done and verified?}
-  Verify -- no --> Plan
-  Verify -- yes --> Reply([Reply with results and file cards])
-  Act -. sensitive action .-> Review[Self-review / approval card]
-  Review -.-> Act
-```
+## What stays in the conversation
 
-During the run you will see:
+Only the goals you state here. Qube answers from this conversation and your
+saved memory, so a short question is a short answer.
 
-- **Plain-language activity cards** — “searching the web”, “writing a
-  document”, “checking your calendar” — never raw tool names.
-- **The goals panel** — a floating checklist for multi-step work. Each item
-  moves through pending, in progress, and completed so you always know where
-  the job stands.
-- **Approval cards** — for sensitive actions the invisible self-review is
-  not sure about. See [Permissions and privacy](./permissions-privacy.md).
-- **File cards** — finished documents, spreadsheets, presentations and images
-  appear as cards at the end of the reply. Open them in the built-in viewer
-  or download them.
-- **Visual answers** — when numbers need comparing or options belong side by
-  side, Qube can render a native card with charts, tables, key facts, badges
-  and follow-up buttons instead of plain text. These use assistant-ui's
-  built-in generative UI with a fixed, allowlisted component set, so no HTML
-  or scripts from the model ever run.
+Anything else — routines, the periodic check-in, scheduled runs, monitoring,
+side research, follow-up chores — is handed to a **background session**. Those
+sessions run out of sight with their own context. Two things follow from that:
 
-## Asking questions back
+- you never watch background work happen, and
+- background work can never slow down a message you just sent.
 
-Qube only stops to ask when it is genuinely blocked: a real choice, ambiguous
-scope, or confirmation for something hard to undo. Questions appear in a
-panel above the composer, sometimes as multiple-choice options and always
-with a free-text alternative. Several questions for one decision are batched
-into a single panel, so you won't be interrogated one question at a time.
+When a background session has something you need, it reaches you as a message in
+this conversation. It is stated once, in the same voice as the rest of the
+reply, and the record of it is kept so it is never repeated.
 
-If you don't answer within five minutes, Qube proceeds with its best
-judgment, states its assumptions in one sentence, and continues.
+## Goals and tasks
+
+A **goal** is what you want done. A **task** is one step of it.
+
+- You state a goal in the conversation ("get the tile quote approved"), or add
+  one on the Goals page.
+- Qube breaks it into tasks as it works, and those tasks appear under the goal
+  on the Goals page.
+- Ticking a goal off is yours. Ticking a task is either yours or Qube's, as it
+  finishes each step.
+
+Goals never repeat: adding one whose title matches an open goal merges into the
+existing goal instead of creating a second. Similar tasks may exist under
+different goals, but a task is never repeated inside the same goal.
+
+## How a turn runs
+
+1. Your message arrives with the conversation, your memory, and the delivered
+   results from background sessions.
+2. Qube answers, using tools when the job needs them — files, web, the browser,
+   connected apps, the computer.
+3. Sends, deletes and other sensitive actions go through an independent review;
+   when it cannot decide, an approval card appears and waits for you.
+4. The turn ends with the result. If you asked for a long job, it keeps going in
+   a background session rather than holding this one open.
 
 ## Steering and stopping
 
-- **Change direction mid-run:** just send another message. Qube quietly
-  stops the current run and starts again with your new instruction — the
-  conversation stays one continuous thread. Switching to another chat does
-  not stop a run; several chats can work at the same time.
-- **Stop a run:** use the stop button in the composer. The partial work
-  (files written, notes taken) remains in place.
-- **Edit a message:** you can edit a previous message and re-run from there.
+Sending another message while Qube is working steers the current turn: the new
+message joins the same conversation and the unfished work is re-aimed, not
+restarted. Press stop (or `Esc`) to cancel; the transcript keeps what was done.
 
-## Attachments and voice
+## Questions back
 
-- **Attach files** with the paperclip button or by dragging them in. Every
-  attachment is saved under `attachments/<chat>/` in the workspace and Qube tells the Agent
-  the exact path so it can read or convert the file with its tools. Text,
-  PDF, Word, PowerPoint and spreadsheet content is extracted into the prompt
-  where possible, and images are also sent inline only when the selected model
-  supports image input. PDFs are text-extracted and saved rather than sent as
-  native PDF parts; everything else stays available through its workspace
-  path.
-- **Previews survive sending, editing and retrying.** Qube keeps the
-  attachment's data in the message itself, so opening the file chip later no
-  longer depends on the original browser `File` object.
-- **Pasting** a large block of text automatically turns it into a text
-  attachment instead of flooding the composer.
-- **Voice input** is available on the microphone button when your runtime
-  supports dictation; Qube transcribes your speech into the composer before
-  sending.
+When Qube genuinely needs a decision it asks in a card above the composer, with
+the choices it can see and a free-text answer. Questions are batched into one
+card rather than asked one at a time, and the card stays until answered. The
+same questions can reach you as a desktop notification when the window is not in
+front of you.
 
-## Markdown and rich content
+## Approvals
 
-Replies render full Markdown: headings, tables, task lists, code blocks with
-syntax highlighting, mathematical notation, and inline source links. When Qube
-researches something, sources are cited next to the claims rather than dumped
-as a page of links.
+Anything that leaves the machine, costs money, or destroys something waits for
+approval when the reviewer is unsure. The card names the exact action and offers
+once, always (for a directory you choose) and deny. Nothing has happened yet
+when the card appears.
 
-## Chat history and search
+## Attachments
 
-Every conversation is saved locally with an auto-generated title (you can
-rename it). The sidebar lists past chats, and **Search chats** (the magnifier
-or `⌘K`/`Ctrl+K`) searches their contents, so “that presentation from three
-weeks ago” is retrievable. Qube can also read past chats itself when relevant
-— see [Memory and skills](./memory-and-skills.md).
+Drop files into the composer or paste them. Images are passed to models that
+accept them; everything else is saved in the workspace and referenced from the
+message, so the original is always findable. Pasted text over a couple of
+thousand characters becomes a text attachment rather than filling the input.
 
-## Long conversations: automatic compaction
+## Voice
 
-Models have finite context windows. Before a request gets too large, Qube
-automatically **compacts** older history: it summarizes the older messages
-into a checkpoint and keeps roughly the most recent 15,000 tokens verbatim.
-You will see a small compaction notice in the chat when this happens. Very
-large tool results (long command output, big pages) are stored to disk and
-paged back in on demand instead of filling the conversation.
+Two separate things, neither of which attaches audio to a message:
 
-Compaction only changes what the model receives on the next call. The full
-conversation remains on disk and in your history; nothing is deleted.
+- **Dictation** turns speech into text in the composer, where you can correct it
+  before sending.
+- **Speaking replies** reads a finished answer out loud through the system
+  voice. The transcript is unchanged.
 
-## Helpers working behind the scenes
+Speed and voice live in Settings → Voice.
 
-For big jobs, Qube can spawn **subagents** — focused helpers with fresh
-context windows (explorer, researcher, reviewer or general-purpose) — so the
-main thread stays clear. Subagents cannot spawn further subagents. Their results are folded back into the final answer. You will see
-their activity as cards; you don't manage them yourself.
+## Long conversations
 
-## Tips for better results
+Qube compacts automatically: when the context window fills, older turns are
+summarised and the summary is framed as untrusted history. Your full history
+stays on disk. The context meter above the composer shows how much of the window
+the conversation is using, and a compaction entry appears in the timeline when
+it happens.
 
-- **Describe the outcome, not the steps.** “Compare these three insurance
-  quotes and tell me which is cheapest over five years, with the math.”
-- **Mention constraints up front:** audience, format, length, tone, deadline,
-  dietary needs, budget.
-- **Name the destination or app if you have a preference** (“put it in a
-  spreadsheet”, “draft it in Gmail”).
-- **Correct freely.** “Actually, make it shorter” or “use euros instead”
-  works at any point.
-- For high-stakes topics (medical, legal, financial), Qube states assumptions
-  and sources — check them before acting.
+## Helpers
+
+For work that would flood the conversation — reading a large codebase, gathering
+sources, reviewing a document — Qube spawns helpers in fresh, isolated contexts
+and brings back a compressed result. Helpers never see the conversation, never
+spawn further helpers, and cannot answer you directly.
+
+## Related reading
+
+- [Choose your AI](ai-providers.md)
+- [Goals and automations](automations.md)
+- [Permissions and privacy](permissions-privacy.md)

@@ -113,13 +113,22 @@ servers it falls back to name-based detection. Local models are usually smaller 
 cloud models, so complex multi-step tasks may work better with a strong cloud
 provider; simple questions, drafting and offline work are fine locally.
 
-## Picking a default model
+## Choosing a model
 
-The **default model** is used for every new chat unless you pick another one
-in the model picker. A sensible starting point is a strong, tool-capable
-model from a provider you already pay for. Background work — scheduled tasks
-and the periodic check-in — uses the same default model, unless it is a
-ChatGPT model (see Option 1).
+There is no "default provider". Providers are accounts; models are chosen in the
+chat's own header, on the right, for the conversation you are having. Pick a
+different model any time — the change applies to the next message, and the
+conversation keeps going.
+
+The **Providers** page lists what is connected at the top and everything else
+below, with the subscription accounts first: a ring around each shows how much of
+that plan is left, and the same circle becomes the row's icon once the account is
+connected. Clicking a provider opens its page, where its key, models and
+connection live; the back arrow returns to the list.
+
+Connect any OpenAI-compatible endpoint of your own with **Add custom provider**:
+name, base URL, key, then let Qube discover the models and tick the ones you
+want.
 
 ## Why a working key can still fail in chat
 

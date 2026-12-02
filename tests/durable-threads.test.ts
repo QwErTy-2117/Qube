@@ -43,4 +43,14 @@ describe("durable conversations", () => {
     assert.deepEqual({ ...resynced.model }, { provider: "deepseek", modelId: "deepseek-chat" });
     await closeDurableHarness(BACKGROUND_CONTEXT);
   });
+
+  it("carries the session role into the conversation's instructions", async () => {
+    const main = await getOrCreateConversation("thread_role_main", BACKGROUND_CONTEXT, "main");
+    const mainAgent = await main.agent(BACKGROUND_CONTEXT);
+    assert.match(String(mainAgent.instructions ?? ""), /One conversation, one job/);
+
+    const background = await getOrCreateConversation("thread_role_bg", BACKGROUND_CONTEXT, "secondary");
+    const bgAgent = await background.agent(BACKGROUND_CONTEXT);
+    assert.match(String(bgAgent.instructions ?? ""), /Background session/);
+  });
 });

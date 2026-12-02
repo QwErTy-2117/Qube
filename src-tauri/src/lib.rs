@@ -174,6 +174,7 @@ pub fn run() {
 
     let app = builder
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
         // Safety net: never navigate the app webview to an external site.
         // External http(s) links (and mailto:/tel:) are opened in the system

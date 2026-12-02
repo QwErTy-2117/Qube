@@ -11,13 +11,13 @@ A scheduled task runs your instructions on a recurring schedule or once at a
 future time. Create one by simply asking — *“every weekday at 8, summarize my
 unread Gmail”*, *“remind me to submit expenses on the 25th”*, *“check this
 page every hour and tell me if the price drops”* — or manage them manually in
-**Settings → Tasks**, where the lower calendar shows every scheduled task.
+**Schedule**, where the lower calendar shows every scheduled task.
 Click any day to create one there, click a task to edit it, and drag a block
 to reschedule it.
 
 ### Reminders (non-scheduled tasks)
 
-The upper board in **Settings → Tasks** holds reminders for the check-in.
+The upper board in **Schedule** holds reminders for the check-in.
 They have no clock: every enabled reminder is handed to the heartbeat, which
 does the work with the task's own permissions and marks the card **Done** once
 it has executed. Instructions should say both what to do and where/how to do
@@ -100,7 +100,7 @@ When nothing useful can be carried forward, the check-in stays silent (no model
 call, no notification) and simply records a quiet tick. To change its interval,
 rewrite its instructions, or switch it off, ask Qube (for example “check in
 every two hours” or “pause the heartbeat”); its findings appear as rows in the
-to-do section of **Settings → Tasks**. It cannot be deleted, only switched
+to-do section of **Schedule**. It cannot be deleted, only switched
 off.
 
 ```mermaid

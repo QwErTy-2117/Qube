@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { notifyPendingRequest } from "@/lib/notifications/pending";
 
 export type PanelQuestion = {
   id: string;
@@ -30,7 +31,14 @@ export function useAskUserPoller(threadId?: string) {
       const res = await fetch(`/api/ask-user/pending${params}`);
       const data = await res.json();
       if (data.questions && data.questions.length > 0) {
-        setPending(data.questions[0]);
+        const next = data.questions[0] as PendingQuestionnaire;
+        setPending(next);
+        notifyPendingRequest({
+          category: "question",
+          requestId: next.requestId,
+          title: "Qube has a question",
+          body: next.questions[0]?.question || "It needs an answer to continue.",
+        });
         return;
       }
       setPending(null);

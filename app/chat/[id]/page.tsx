@@ -1,11 +1,10 @@
-import { ChatRoute } from "@/components/chat/chat-route";
+import { redirect } from "next/navigation";
 
 /**
- * Deep-link route: only the route effect lives here. The thread UI itself
- * renders once in the persistent AppShell, so switching chats never
- * remounts it (sidebar switches, send handoff animations all keep state).
+ * Qube has one continuous session, so a per-chat URL no longer means anything.
+ * Old links and bookmarklets land on the conversation instead of a fragment.
  */
 export default async function ChatPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <ChatRoute id={id} />;
+  await params;
+  redirect("/");
 }

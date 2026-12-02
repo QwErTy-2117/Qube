@@ -914,3 +914,37 @@ export function resetComputerUseRuntimeForHardReset(): void {
   frameBytes.clear();
   screenClaim.resetForHardReset();
 }
+
+/**
+ * Focus an existing tab by its Chromium target id.
+ *
+ * The tab strip calls this when the user picks a page: the agent's next
+ * navigate/act/snapshot goes to that target instead of whichever one was last
+ * active. Unknown or dead ids are reported rather than silently ignored.
+ */
+export async function browserActivateTab(targetId: string): Promise<{ ok: boolean; id: string; error?: string }> {
+  const id = String(targetId || "").trim();
+  if (!id) return { ok: false, id, error: "A target id is required." };
+  const { getBrowserBaseUrl } = await import("@/lib/browser/managed-chrome");
+  const base = getBrowserBaseUrl();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5_000);
+  try {
+    const res = await fetch(`${base}/json/list`, { signal: controller.signal, cache: "no-store" });
+    if (!res.ok) return { ok: false, id, error: `The browser answered ${res.status}.` };
+    const targets = (await res.json()) as Array<{ id?: string; type?: string }>;
+    const found = targets.find((target) => target.id === id);
+    if (!found) return { ok: false, id, error: "That tab is no longer open." };
+    // Chromium activates a target through the browser endpoint; the page target
+    // is what the agent's CDP calls use, so remember it for this process.
+    activeTargetId = found.id ?? null;
+    try {
+      await fetch(`${base}/json/activate/${encodeURIComponent(id)}`, { signal: controller.signal });
+    } catch {}
+    return { ok: true, id };
+  } catch (e: any) {
+    return { ok: false, id, error: e?.message || String(e) };
+  } finally {
+    clearTimeout(timer);
+  }
+}

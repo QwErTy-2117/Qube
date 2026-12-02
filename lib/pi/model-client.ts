@@ -1,11 +1,14 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { createMistral } from "@ai-sdk/mistral";
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createAzure } from "@ai-sdk/azure";
+import type { LanguageModel } from "ai";
 import { providerStore } from "./provider-store";
 import { chatGptAuth } from "@/lib/chatgpt/handler";
 import { OPENCODE_ZEN_HEADERS } from "./opencode-zen";
 import { reasoningAwareFetch, withReasoningExtraction } from "./reasoning-stream";
 
-type ChatModel = ReturnType<ReturnType<typeof createOpenAI>["chat"]> | ReturnType<ReturnType<typeof createOpenAI>["responses"]>;
+type ChatModel = LanguageModel;
 
 // OpenCode Zen model routing (https://opencode.ai/docs/zen/):
 // - GPT / Grok / Muse-Spark families live behind /responses (OpenAI Responses API)
@@ -16,6 +19,30 @@ type ChatModel = ReturnType<ReturnType<typeof createOpenAI>["chat"]> | ReturnTyp
 const ZEN_RESPONSES_PATTERNS = [/^gpt-/i, /^grok/i, /^muse-spark/i];
 const ZEN_ANTHROPIC_PATTERNS = [/^claude/i, /^qwen/i];
 const ZEN_GOOGLE_PATTERNS = [/^gemini/i];
+
+/** Anthropic speaks the Messages API, not chat completions. */
+function anthropicModel(provider: { apiKey?: string; baseURL?: string }, modelId: string) {
+  const client = createAnthropic({
+    apiKey: provider.apiKey || "",
+    ...(provider.baseURL ? { baseURL: provider.baseURL } : {}),
+  });
+  return client(modelId);
+}
+
+/**
+ * Azure hosts OpenAI models per resource and per deployment. A stored base URL
+ * is either the resource root (`https://name.openai.azure.com`) or a full
+ * deployment URL; the resource name is recovered from the first form so the
+ * deployment stays the model id.
+ */
+function azureModel(provider: { apiKey?: string; baseURL?: string }, modelId: string) {
+  const baseURL = provider.baseURL || "";
+  const resource = /^https?:\/\/([a-z0-9-]+)\.openai\.azure\.com/i.exec(baseURL)?.[1];
+  const client = resource
+    ? createAzure({ apiKey: provider.apiKey || "", resourceName: resource })
+    : createAzure({ apiKey: provider.apiKey || "", ...(baseURL ? { baseURL } : {}) });
+  return client(modelId);
+}
 
 function isZenResponsesModel(modelId: string): boolean {
   return ZEN_RESPONSES_PATTERNS.some((re) => re.test(modelId));
@@ -101,6 +128,14 @@ export function createPiModelClient(qualifiedModelId?: string | null): ChatModel
     return withReasoningExtraction(client.chat(modelId));
   }
 
+  if (provider.id === "anthropic") {
+    return withReasoningExtraction(anthropicModel(provider, modelId) as any);
+  }
+
+  if (provider.id === "azure") {
+    return withReasoningExtraction(azureModel(provider, modelId) as any);
+  }
+
   const client = createOpenAI({
     apiKey: provider.apiKey || "",
     baseURL: effectiveBaseURL,
@@ -178,6 +213,14 @@ export function createPiModelClientForRequest(
       return withReasoningExtraction((client as any).responses(modelId));
     }
     return withReasoningExtraction(client.chat(modelId));
+  }
+
+  if (provider.id === "anthropic") {
+    return withReasoningExtraction(anthropicModel(provider, modelId) as any);
+  }
+
+  if (provider.id === "azure") {
+    return withReasoningExtraction(azureModel(provider, modelId) as any);
   }
 
   const client = createOpenAI({

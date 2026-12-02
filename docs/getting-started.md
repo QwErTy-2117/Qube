@@ -57,7 +57,7 @@ The first launch walks through five short screens:
    key from another provider, or point at a local model, then pick a default
    model. This is the only mandatory configuration step.
 4. **Your tools** — optionally connect apps like Gmail or Google Drive. You
-   can skip this and connect any app later in **Settings → Connectors**.
+   can skip this and connect any app later on the **Apps** page.
 5. **Qube is ready** — Qube opens the chat.
 
 Nothing here is permanent: providers, connectors and preferences can all be
@@ -116,7 +116,7 @@ sent anywhere without you.
 
 ## Next steps
 
-- Connect your apps in **Settings → Connectors** — see
+- Connect your apps in **Apps** — see
   [Connected apps](./connectors.md).
 - Learn how chat history and memory work — see
   [Memory and skills](./memory-and-skills.md).

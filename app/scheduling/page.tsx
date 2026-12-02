@@ -1,31 +1,15 @@
 "use client";
 
-/**
- * Scheduling — dedicated page (independent of Goals).
- *
- * WHEN the agent should do something. Contains the calendar and all
- * scheduled-work management, adapted from Qube's proven scheduling tab with
- * the OpenBot page treatment (header, surface, empty states). Runs are
- * executed by secondary sessions, never blocking the main chat.
- */
-
-import type { FC } from "react";
-import { SchedulingTab } from "@/components/shared/scheduling-tab";
 import { PageHeader } from "@/components/shell/page-header";
+import { RoutineCalendar } from "@/components/scheduling/routine-calendar";
 
-const SchedulingPage: FC = () => {
+export default function SchedulingPage() {
   return (
-    <div className="mx-auto flex h-full w-full max-w-4xl flex-col overflow-hidden">
-      <PageHeader
-        title="Scheduling"
-        subtitle="When Qube works for you — schedules, reminders and recurring runs"
-        backHref="/"
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-        <SchedulingTab />
+    <div className="flex h-full min-h-0 flex-col bg-[var(--qube-canvas)]">
+      <PageHeader title="Scheduling" subtitle="Recurring and one-time work Qube runs for you in the background" />
+      <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
+        <RoutineCalendar />
       </div>
     </div>
   );
-};
-
-export default SchedulingPage;
+}

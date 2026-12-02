@@ -12,6 +12,9 @@ export type SessionEventKind =
   | "goal_completed"
   | "goal_awaiting_input"
   | "background_result"
+  | "routine_started"
+  | "routine_completed"
+  | "routine_failed"
   | "question"
   | "permission";
 

@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState, type FC } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CheckIcon, ListTodoIcon, SparklesIcon, AlertCircleIcon, BellIcon } from "lucide-react";
+import { CheckIcon, ListTodoIcon, SparklesIcon, AlertCircleIcon, BellIcon, ClockIcon } from "lucide-react";
 import { listEvents, markEventsRead, type SessionEvent } from "@/lib/agent/session-events-client";
 
 const KIND_META: Record<
@@ -25,6 +25,9 @@ const KIND_META: Record<
   goal_completed: { icon: CheckIcon, tint: "var(--qube-success)", label: "Goal completed" },
   goal_awaiting_input: { icon: AlertCircleIcon, tint: "var(--openbot-warning)", label: "Needs your input" },
   background_result: { icon: SparklesIcon, tint: "var(--qube-accent)", label: "Background update" },
+  routine_started: { icon: ClockIcon, tint: "var(--qube-text-muted)", label: "Routine started" },
+  routine_completed: { icon: CheckIcon, tint: "var(--qube-success)", label: "Routine completed" },
+  routine_failed: { icon: AlertCircleIcon, tint: "var(--qube-danger)", label: "Routine failed" },
   question: { icon: BellIcon, tint: "var(--qube-question-option)", label: "Question" },
   permission: { icon: BellIcon, tint: "var(--openbot-warning)", label: "Approval needed" },
 };

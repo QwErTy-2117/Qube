@@ -31,6 +31,9 @@ function classify(ev: SessionEvent): NotifType {
     case "goal_awaiting_input":
     case "goal_task_completed":
       return "goal";
+    case "routine_completed":
+    case "routine_failed":
+      return "message";
     default:
       return "message";
   }

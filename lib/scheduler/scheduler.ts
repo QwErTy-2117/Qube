@@ -325,6 +325,14 @@ async function tick(epoch = currentSchedulerEpoch()) {
       await executeScheduledTask(task, epoch);
     }
 
+    // Routines (Scheduling page) — dispatched as headless secondary sessions.
+    try {
+      const { runDueRoutines } = await import("./routines");
+      await runDueRoutines();
+    } catch (routineError) {
+      console.error("[scheduler] Routine tick error:", routineError);
+    }
+
     // Clear missed tracking for tasks that succeeded
     if (isStaleSchedulerEpoch(epoch)) return;
     for (const t of dueTasks) {

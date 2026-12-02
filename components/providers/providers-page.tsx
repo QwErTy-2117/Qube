@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SwitchToggle } from "@/components/settings/switch-toggle";
-import { renderLobeIcon, detectModelIcon, type ProviderConfig } from "@/components/shared/settings-dialog";
+import { renderLobeIcon, detectModelIcon, type ProviderConfig } from "@/components/shared/provider-registry";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/shell/page-header";
 

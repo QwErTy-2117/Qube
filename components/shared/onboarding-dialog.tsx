@@ -30,7 +30,7 @@ import {
   type ProviderConfig,
   renderLobeIcon,
   detectModelIcon,
-} from "./settings-dialog";
+} from "@/components/shared/provider-registry";
 import { detectModelImageSupport } from "@/lib/agent/vision-support";
 import { detectModelThinkingSupport } from "@/lib/agent/thinking-support";
 import { ConnectorBrandIcon } from "@/components/shared/connector-brand-icon";

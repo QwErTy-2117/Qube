@@ -94,7 +94,7 @@ import {
   useModelSelectorContext,
   type ModelOption,
 } from "@/components/assistant-ui/model-selector";
-import { renderLobeIcon, detectModelIcon, type ProviderConfig } from "@/components/shared/settings-dialog";
+import { renderLobeIcon, detectModelIcon, type ProviderConfig } from "@/components/shared/provider-registry";
 import { Mascot2D, type MascotMood } from "@/components/chat/mascot/Mascot2D";
 import { emitMascot } from "@/components/chat/mascot/mascot-bus";
 import { useTheme } from "next-themes";

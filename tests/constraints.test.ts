@@ -11,7 +11,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 const ROOT = process.cwd();
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
@@ -29,7 +29,7 @@ function walk(dir: string, out: string[] = []): string[] {
 const source = walk(join(ROOT, "components"))
   .concat(walk(join(ROOT, "lib")))
   .concat(walk(join(ROOT, "app")))
-  .map((file) => read(file.replace(`${ROOT}/`, "")))
+  .map((file) => read(file.replace(ROOT + sep, "")))
   .join("\n");
 
 describe("hard constraints", () => {

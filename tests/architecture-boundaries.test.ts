@@ -10,7 +10,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 const ROOT = process.cwd();
 
@@ -29,7 +29,7 @@ function offenders(dirs: string[]): string[] {
   for (const dir of dirs) {
     for (const file of walk(join(ROOT, dir))) {
       const source = readFileSync(file, "utf8");
-      if (/from\s+"@\/components\//.test(source)) found.push(file.replace(`${ROOT}/`, ""));
+      if (/from\s+"@\/components\//.test(source)) found.push(file.replace(ROOT + sep, ""));
     }
   }
   return found;

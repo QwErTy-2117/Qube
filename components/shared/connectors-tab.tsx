@@ -274,13 +274,13 @@ export function ConnectorsTab({
       >
         <div className="space-y-1 mb-4">
           <h3 className="text-base font-semibold tracking-tight flex items-center gap-2">
-            Connectors
+            Apps
             {refreshing && connectors.length > 0 && (
               <Loader2Icon className="size-3.5 animate-spin text-muted-foreground/50" />
             )}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Connect Qube to your favorite external services and tools.
+            The marketplace of services Qube can connect to and use for you.
           </p>
         </div>
 
@@ -289,7 +289,7 @@ export function ConnectorsTab({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search connectors..."
+            placeholder="Search apps..."
             className="w-full h-8 rounded-lg border border-border bg-background pl-8 pr-3 text-xs outline-none focus:border-ring transition-colors placeholder:text-muted-foreground/40"
           />
         </div>
@@ -347,7 +347,7 @@ export function ConnectorsTab({
 
         {filtered.length === 0 && (
           <p className="text-xs text-muted-foreground/50 text-center py-8">
-            No connectors match "{query}"
+            No apps match "{query}"
           </p>
         )}
       </motion.div>

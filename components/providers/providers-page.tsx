@@ -103,18 +103,46 @@ function loadCustom(): CustomProvider[] {
   return [];
 }
 
-function saveProviders(list: ProviderConfig[]) {
+/**
+ * Persist providers AND sync them to the server store (the chat model
+ * client reads from the server). Custom providers are merged into the main
+ * provider list as independent OpenAI-compatible entries.
+ */
+function persistAll(list: ProviderConfig[], custom: CustomProvider[], defaultModelId?: string) {
   try {
     localStorage.setItem(LS_PROVIDERS, JSON.stringify(list));
+    localStorage.setItem(LS_CUSTOM, JSON.stringify(custom));
     window.dispatchEvent(new Event("qube-providers-changed"));
   } catch {}
+  const merged: ProviderConfig[] = [...list];
+  for (const cp of custom) {
+    merged.push({
+      id: cp.id,
+      name: cp.name,
+      baseURL: cp.baseUrl,
+      apiKey: cp.apiKey,
+      hasApiKey: !!cp.apiKey,
+      enabled: cp.models.length > 0,
+      models: cp.models as ProviderConfig["models"],
+    });
+  }
+  fetch("/api/providers/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      providers: merged,
+      defaultModelId:
+        defaultModelId ?? localStorage.getItem(LS_DEFAULT_MODEL) ?? undefined,
+    }),
+  }).catch(() => {});
+}
+
+function saveProviders(list: ProviderConfig[]) {
+  persistAll(list, loadCustom());
 }
 
 function saveCustom(list: CustomProvider[]) {
-  try {
-    localStorage.setItem(LS_CUSTOM, JSON.stringify(list));
-    window.dispatchEvent(new Event("qube-custom-providers-changed"));
-  } catch {}
+  persistAll(loadProviders(), list);
 }
 
 // ---------------------------------------------------------------------------
